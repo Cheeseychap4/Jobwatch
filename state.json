@@ -3664,9 +3664,9 @@
   "seen": [
    "moj:20591",
    "moj:23998",
+   "moj:22973",
    "moj:20670",
    "moj:23954",
-   "moj:22973",
    "moj:22342",
    "moj:20567",
    "moj:22391",
@@ -4952,6 +4952,7 @@
  "Support worker / HCA 20mi": {
   "seeded": true,
   "seen": [
+   "B0158-26-00009",
    "B0158-26-00008",
    "L0034-26-00194",
    "L0034-26-00186",
@@ -5550,8 +5551,7 @@
    "B0516-26-0295",
    "C0020-26-1703",
    "E0046-26-0058",
-   "E0505-26-0987",
-   "C0020-26-1702"
+   "E0505-26-0987"
   ]
  },
  "TRAC discovery (all employers, newest pages)": {
@@ -7372,6 +7372,8 @@
  "Wellbeing practitioner 40mi": {
   "seeded": true,
   "seen": [
+   "B0158-26-00010",
+   "B0158-26-00009",
    "B0158-26-00008",
    "E0177-26-00439",
    "A0492-26-00000",
@@ -7969,9 +7971,7 @@
    "C9798-26-0186",
    "U0080-2026-21890",
    "A1968-26-0020",
-   "A2503-26-0005",
-   "C9186-26-0837",
-   "C0020-26-1749"
+   "A2503-26-0005"
   ]
  },
  "_alerted": [
@@ -8986,8 +8986,8 @@
   "Psychology wide 40mi": 1789625277.2355425,
   "St Andrew's Healthcare (own site)": 1789658070.8698184,
   "Support worker / HCA 20mi": 1789625277.9810328,
-  "TRAC employers (source of truth)": 1795858106.3315375,
-  "TRAC support / HCA (source of truth)": 1795858107.8955407,
+  "TRAC employers (source of truth)": 1795957869.1773698,
+  "TRAC support / HCA (source of truth)": 1795957870.749249,
   "Wellbeing practitioner 40mi": 1789625277.5903056
  }
 }
