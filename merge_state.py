@@ -5,7 +5,8 @@ state.json is generated, never hand-edited, so rebasing one run's copy over
 another's can only conflict - and a conflict used to fail the run and throw
 the whole pass away, re-seeding every monitor and risking duplicate alerts.
 The two copies are merged instead: seen-lists are unions, ours first, and a
-monitor is seeded if either copy says it is.
+monitor is seeded if either copy says it is. State for monitors no longer in
+monitors.json is dropped.
 
 Usage: merge_state.py <theirs.json> <ours.json>   # ours.json is rewritten
 """
@@ -17,7 +18,18 @@ SEEN_CAP = 600
 LIST_CAP = 4000
 
 
-def merge(ours, theirs):
+def merge(ours, theirs, names=None):
+    """names: the monitors in monitors.json. State for anything else - a
+    monitor that has been removed - is dropped from both copies, or the
+    other run's copy would bring it back on every save."""
+    if names is not None:
+        for state in (ours, theirs):
+            for key in [k for k in state if not k.startswith("_") and k not in names]:
+                del state[key]
+            zero = state.get("_zero")
+            if isinstance(zero, dict):
+                for key in [k for k in zero if k not in names]:
+                    del zero[key]
     for name, block in theirs.items():
         mine = ours.get(name)
         if isinstance(block, list):
@@ -60,7 +72,12 @@ def main():
         theirs = {}
     with open(ours_path, encoding="utf-8") as f:
         ours = json.load(f)
-    merged = merge(ours, theirs)
+    try:
+        with open("monitors.json", encoding="utf-8") as f:
+            names = {m["name"] for m in json.load(f)}
+    except Exception:
+        names = None    # no monitor list to hand: prune nothing
+    merged = merge(ours, theirs, names)
     with open(ours_path, "w", encoding="utf-8") as f:
         json.dump(merged, f, indent=1, sort_keys=True)
     print("merged %s monitor(s) from the other run" % len(theirs))
