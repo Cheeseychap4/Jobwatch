@@ -1,9 +1,9 @@
 {
   "_readme": [
-    "Screening rules for the Telegram alert, plus the career-stage settings. Edit this file, not watch.py.",
-    "Each rule: level, reason (shown in the alert), 'any' (fires if a criterion contains any of these phrases),",
-    "and optional 'unless' (stays quiet if the criterion also contains one of these).",
-    "Levels: block = can't meet it; nearmiss = could nearly get it, flagged with what is in the way; check = read the wording.",
+    "Screening rules for NHS Jobs alerts, plus the career-stage settings. Edit this file, not watch.py.",
+    "Each rule: level, reason (shown on the alert's warning line), 'any' (fires if an essential criterion contains any",
+    "of these phrases) and optional 'unless' (stays quiet if it also contains one of these).",
+    "Levels: block = can't meet it; nearmiss = could nearly get it.",
     "'holds' is a reference note for editing the rules; the code does not read it."
   ],
   "holds": {
@@ -17,7 +17,7 @@
   "rules": [
     {
       "level": "block",
-      "reason": "2:1 degree essential (BSc is a 2:2)",
+      "reason": "needs a 2:1",
       "any": [
         "upper second",
         "2:1 or above",
@@ -40,7 +40,7 @@
     },
     {
       "level": "block",
-      "reason": "professional registration not held",
+      "reason": "needs professional registration",
       "any": [
         "hcpc",
         "nmc registered",
@@ -72,7 +72,7 @@
     },
     {
       "level": "nearmiss",
-      "reason": "a set length of experience is asked for - count your Warrants Officer months (from 16 Nov 2026)",
+      "reason": "asks for a set length of experience",
       "any": [
         "years experience",
         "years of experience",
@@ -102,7 +102,7 @@
     },
     {
       "level": "nearmiss",
-      "reason": "forensic or secure-setting experience essential - judge whether the Warrants work counts",
+      "reason": "asks for forensic/secure experience",
       "any": [
         "forensic setting",
         "forensic settings",
@@ -125,50 +125,6 @@
         "working with offenders",
         "with offenders",
         "offender population"
-      ]
-    },
-    {
-      "level": "check",
-      "reason": "children or young people - Appropriate Adult work was adults only",
-      "any": [
-        "children",
-        "young people",
-        "young person",
-        "camhs",
-        "under 18",
-        "adolescent",
-        "paediatric",
-        "safeguarding children"
-      ]
-    },
-    {
-      "level": "check",
-      "reason": "vetting above standard DBS - you hold police RV, check what level they need",
-      "any": [
-        "enhanced dbs",
-        "security clearance",
-        "sc clearance",
-        "counter terrorism check",
-        "ctc clearance",
-        "prison service vetting",
-        "npv",
-        "hmpps vetting",
-        "police vetting",
-        "must hold clearance"
-      ]
-    },
-    {
-      "level": "check",
-      "reason": "shift, night or on-call working",
-      "any": [
-        "shift pattern",
-        "night shift",
-        "nights and weekends",
-        "on call",
-        "on-call",
-        "unsocial hours",
-        "rotational shift",
-        "24/7"
       ]
     }
   ],

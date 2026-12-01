@@ -386,7 +386,7 @@ def parse_moj_cards(page):
             "url": url,
             "employer": "HMPPS / Ministry of Justice",
             "town": unit,
-            "employer_location": "HMPPS / MoJ, " + unit if unit else "HMPPS / MoJ",
+            "employer_location": "HMPPS, " + unit if unit else "HMPPS",
             "geo_extra": title,
             "salary": salary,
             "miles": None,
@@ -447,10 +447,6 @@ def geo(card, towns, exclude_towns):
 # --------------------------------------------------------------------------
 
 PROFILE_FILE = "profile.json"
-
-CRITERIA_MAX = 9        # bullets kept in the copy block
-CRITERIA_CHARS = 950    # hard cap on the block body, well inside Telegram's limit
-CRITERION_CHARS = 180   # a single criterion longer than this is trimmed
 
 _PROFILE = None
 
@@ -613,139 +609,63 @@ def screen(criteria):
     return verdict, reasons, hits
 
 
-def condense(criteria, hits):
-    """Cut the person spec down to what decides the application.
-
-    Anything a rule fired on is kept first, then qualifications and
-    experience, then the rest in advert order. What is dropped is counted, so
-    the block never pretends to be the whole spec."""
-    def weight(item):
-        i, (cat, _text) = item
-        if hits.get(i) == "block":
-            return 0
-        if hits.get(i) in ("nearmiss", "check"):
-            return 1
-        c = cat.lower()
-        if "qualif" in c or "experience" in c or "training" in c:
-            return 2
-        return 3
-
-    ranked = sorted(enumerate(criteria), key=lambda it: (weight(it), it[0]))
-    keep = sorted(i for i, _ in ranked[:CRITERIA_MAX])
-
-    lines, used = [], 0
-    for i in keep:
-        cat, text = criteria[i]
-        if len(text) > CRITERION_CHARS:
-            text = text[:CRITERION_CHARS].rsplit(" ", 1)[0] + "..."
-        mark = {"block": "[X] ", "nearmiss": "[~] ",
-                "check": "[?] "}.get(hits.get(i), "- ")
-        line = mark + (cat + ": " if cat else "") + text
-        if used + len(line) > CRITERIA_CHARS:
-            break
-        lines.append(line)
-        used += len(line)
-    return lines, len(criteria) - len(lines)
-
-
-def criteria_block(c):
-    """The tap-to-copy block: everything needed to assess the role in one paste."""
+def screen_flags(c):
+    """Short reasons an NHS advert's essential criteria block or nearly
+    block an application. Empty when nothing fired, the spec sits in an
+    attachment, or the source is not NHS Jobs (the other boards each lay
+    the spec out differently)."""
     if c.get("source") != "nhs":
-        return None
+        return []
     try:
-        page = fetch(c["url"])
+        criteria = parse_criteria(fetch(c["url"]))
     except Exception as e:
         print("   criteria fetch failed for %s (%s)" % (c["url"], e))
-        return None
-    criteria = parse_criteria(page)
-    if not criteria:
-        return None
+        return []
+    _verdict, reasons, _hits = screen(criteria)
+    return reasons[:2]
 
-    # Some trusts fill the person spec with "click apply and read the
-    # attached document". Screening that would report a clean advert when
-    # nothing has actually been checked, which is the one failure mode worth
-    # ruling out by hand.
-    joined = norm(" ".join(t for _c, t in criteria))
-    stub = (len(criteria) <= 2 and
-            any(p in joined for p in ("apply for this job", "re directed",
-                                      "redirected", "person specification",
-                                      "attached document", "see attached",
-                                      "job description and person")))
 
-    verdict, reasons, hits = screen(criteria)
-    lines, dropped = condense(criteria, hits)
+POSTCODE = re.compile(r"\b[A-Z]{1,2}\d[A-Z\d]?\s*\d[A-Z]{2}\b")
 
-    body = [c["title"]]
-    where = c.get("employer_location") or c.get("employer") or c.get("town") or ""
-    if where:
-        body.append(where)
-    if c.get("salary"):
-        body.append(c["salary"])
-    close = re.search(r'id="closing_date"[^>]*>(.*?)</p>', page, re.S)
-    if close:
-        body.append(strip_tags(close.group(1)))
-    body.append(c["url"])
-    body.append("")
-    body.append("Essential criteria:")
-    body.extend(lines)
-    if dropped > 0:
-        body.append("(+%s more on the advert)" % dropped)
 
-    if stub:
-        return ("Screen: spec not on NHS Jobs - it is in the attached document",
-                "\n".join(body))
+def short_where(c):
+    """Employer and place, without the postcode NHS Jobs tacks on."""
+    where = c.get("employer_location") or c.get("town") or ""
+    where = POSTCODE.sub("", where).replace("NHS Foundation Trust", "NHS FT")
+    return re.sub(r"\s{2,}", " ", where).strip(" ,")
 
-    head = {"blocked": "Screen: blocked", "nearmiss": "Screen: near-miss",
-            "check": "Screen: check",
-            "clear": "Screen: no flags"}.get(verdict, "")
-    if reasons:
-        head += " - " + "; ".join(reasons[:3])
-    if hits:
-        legend = [k for lvl, k in (("block", "[X] blocker"),
-                                   ("nearmiss", "[~] near-miss"),
-                                   ("check", "[?] worth checking"))
-                  if lvl in hits.values()]
-        body.append("")
-        body.append("   ".join(legend))
-    return head, "\n".join(body)
+
+def short_pay(salary):
+    pay = annual_salary_range(salary)
+    if not pay:
+        return ""
+    lo, hi = ("£%.1fk" % (v / 1000.0) for v in pay)
+    return lo if lo == hi else "%s-%s" % (lo, hi)
+
+
+def short_date(text):
+    when = parse_closing(text)
+    return time.strftime("%-d %b", time.localtime(when)) if when else ""
 
 
 def format_alert(monitor_name, c):
-    """The role, where it is, and - for NHS Jobs - what it actually asks for.
-
-    The first two lines are the ping: enough to decide whether to open the
-    advert. Under them, where the source allows it, sits the essential
-    criteria as a code block, which Telegram copies on a tap, so the whole
-    role can be pasted into a fit assessment without opening anything. The
-    screen line above it is a keyword check against profile.json, not a
-    verdict on the job."""
-    link = '<a href="%s">%s</a>' % (html.escape(c["url"], quote=True),
-                                    html.escape(c["title"], quote=False))
-    where = c.get("employer_location") or c.get("town") or ""
-    if c.get("setting"):
-        where = (where + " - " if where else "") + c["setting"]
-    bits = []
+    """Phone-sized: the role as a link, then one line of facts, then one
+    line of warnings only when there is something to warn about."""
+    lines = []
     if c.get("priority"):
-        bits.append("\U0001F6A8 <b>TRAINEE FORENSIC PSYCHOLOGIST</b>")
-    bits.append(link)
-    if where:
-        bits.append(html.escape(where, quote=False))
+        lines.append("\U0001F6A8 <b>TRAINEE FORENSIC PSYCHOLOGIST</b>")
+    lines.append('<a href="%s">%s</a>' % (html.escape(c["url"], quote=True),
+                                          html.escape(c["title"], quote=False)))
+    closes = short_date(c.get("closing"))
+    facts = [short_where(c), c.get("setting", ""), short_pay(c.get("salary")),
+             "closes " + closes if closes else ""]
+    lines.append(html.escape(" · ".join(f for f in facts if f), quote=False))
+    warn = screen_flags(c)
     if c.get("nearmiss"):
-        bits.append(html.escape(c["nearmiss"], quote=False))
-    if c.get("note"):
-        # Keep it to the short form - the long explanation was written for a
-        # log, not for a phone.
-        bits.append("Location not recognised - check the distance"
-                    if "not in the known list" in c["note"]
-                    else html.escape(c["note"].split("\n")[0], quote=False))
-
-    spec = criteria_block(c)
-    if spec:
-        head, body = spec
-        if head:
-            bits.append(html.escape(head, quote=False))
-        bits.append("<pre>%s</pre>" % html.escape(body, quote=False))
-    return "\n".join(bits)
+        warn.append(c["nearmiss"])
+    if warn:
+        lines.append("⚠️ " + html.escape("; ".join(warn), quote=False))
+    return "\n".join(lines)
 
 
 def telegram(message):
@@ -824,15 +744,11 @@ def priority_reminders(priority, monitor_name, current):
         if now - p.get("last", 0) < every:
             continue
         p["last"] = now
-        day = int((now - p.get("first", now)) // 86400) + 1
         link = '<a href="%s">%s</a>' % (html.escape(p["url"], quote=True),
                                         html.escape(p["title"], quote=False))
-        bits = ["\U0001F6A8 <b>Still open - day %s</b>" % day, link]
-        if p.get("where"):
-            bits.append(html.escape(p["where"], quote=False))
-        if p.get("closing"):
-            bits.append("Closes " + html.escape(p["closing"], quote=False))
-        out.append("\n".join(bits))
+        closes = short_date(p.get("closing"))
+        head = "\U0001F6A8 <b>Still open</b>" + (" - closes " + closes if closes else "")
+        out.append(head + "\n" + link)
     return out
 
 
@@ -878,11 +794,8 @@ def filter_card(c, mon, seeded, fallbacks_live):
                     [norm(t) for t in mon.get("exclude_towns", [])])
         if where == "out":
             return "out of area"
-        if where == "unknown":
-            if mon.get("unknown_location", "keep") == "drop":
-                return "out of area"
-            c["note"] = ("Location not recognised (%s) - check the distance"
-                         % (c.get("town") or "not stated"))
+        if where == "unknown" and mon.get("unknown_location", "keep") == "drop":
+            return "out of area"
     elif mon.get("max_miles") is not None and c["miles"] is not None \
             and c["miles"] > mon["max_miles"]:
         return "out of area"
@@ -961,9 +874,8 @@ def sweep(monitors, state, first_pass=True):
             # quiet for a day so a genuinely empty search is not a nag.
             if time.time() - zero.get(name, 0) > ZERO_ALERT_SECONDS:
                 zero[name] = time.time()
-                alerts.append((9, "<b>jobwatch problem</b>\n%s scanned nothing - "
-                               "either the search has no hits or the page layout "
-                               "changed." % html.escape(name)))
+                alerts.append((9, "\u26a0\ufe0f jobwatch: <b>%s</b> found nothing. "
+                               "Check the site if it lasts." % html.escape(name)))
             continue
         zero.pop(name, None)
 
@@ -984,9 +896,7 @@ def sweep(monitors, state, first_pass=True):
             c["setting"] = setting_of(c, source)
             low = None if c["priority"] else below_floor(c)
             if low:
-                c["nearmiss"] = ("Near-miss: pay tops out at £{:,}, under "
-                                 "your £{:,} floor".format(
-                                     low[1], stage().get("pay_floor")))
+                c["nearmiss"] = "under your pay floor"
             kept.append(c)
         for why, n in sorted(dropped.items()):
             print("   %s new but %s" % (n, why))
@@ -1008,13 +918,12 @@ def sweep(monitors, state, first_pass=True):
                     now = time.time()
                     priority[c["ref"]] = {
                         "title": c["title"], "url": c["url"],
-                        "where": c.get("employer_location") or c.get("town") or "",
                         "closing": c.get("closing", ""),
                         "closes": parse_closing(c.get("closing")),
                         "monitor": name, "first": now, "last": now}
             if len(kept) > MAX_ALERTS_PER_MONITOR:
-                alerts.append((8, "<b>%s</b>\n...and %s more. Open the search page."
-                               % (html.escape(name), len(kept) - MAX_ALERTS_PER_MONITOR)))
+                alerts.append((8, "...and %s more from %s."
+                               % (len(kept) - MAX_ALERTS_PER_MONITOR, html.escape(name))))
         else:
             print("   no change")
 
@@ -1025,28 +934,16 @@ def sweep(monitors, state, first_pass=True):
         state[name] = {"seen": merged[:600], "seeded": True}
 
     if os.environ.get("JOBWATCH_HEARTBEAT"):
-        lines = ["<b>Stayin' alive</b>", "jobwatch is running."]
-        if not fallbacks_live:
-            lines.append("Trainee forensic psychologist posts only - "
-                         "fall-back roles are switched off.")
-        if priority:
-            lines.append("Trainee posts still open: %s" % len(priority))
-        for mon in monitors:
-            lines.append("%s: %s adverts scanned"
-                         % (mon["name"], scanned.get(mon["name"], 0)))
+        # One line when all is well; the broken searches named when not.
         broken = [n for n in scanned if scanned[n] == 0]
+        mode = "trainee posts only" if not fallbacks_live else "all roles"
+        line = ("\u2705 jobwatch running - %s searches, %s adverts checked, %s."
+                % (len(scanned), sum(scanned.values()), mode))
+        if priority:
+            line += " %s trainee post(s) open." % len(priority)
         if broken:
-            lines.append("")
-            for n in broken:
-                errs = _FETCH_ERRORS.get(n)
-                if errs:
-                    lines.append("PROBLEM: %s - the source refused the request "
-                                 "(%s)." % (n, errs[0]))
-                else:
-                    lines.append("PROBLEM: %s returned nothing. Either the "
-                                 "search has no hits or the page layout "
-                                 "changed." % n)
-        alerts.append((9, "\n".join(lines)))
+            line += "\n\u26a0\ufe0f Nothing from: " + ", ".join(html.escape(n) for n in broken)
+        alerts.append((9, line))
 
     print("\n%s page(s) fetched, %s served from this pass's cache, %s retried"
           % (_STATS["fetched"], _STATS["cached"], _STATS["retried"]))
@@ -1121,10 +1018,10 @@ def demo_alert():
     card = {"source": "moj", "priority": True, "setting": "prison",
             "title": "Trainee Forensic Psychologist - National Campaign",
             "url": MOJ_BASE + "/careers/JobSearch",
-            "employer_location": "HMPPS / MoJ, Psychology Services",
-            "note": "Location not recognised (Psychology Services) - check the distance"}
-    telegram("<b>TEST - not a real advert.</b> This is what a trainee post "
-             "looks like when it lands:\n\n" + format_alert("demo", card))
+            "employer_location": "HMPPS, Psychology Services",
+            "salary": "\u00a336,151 - \u00a337,887",
+            "closing": time.strftime("%d-%b-%Y", time.localtime(time.time() + 21 * 86400))}
+    telegram("TEST - not a real advert\n\n" + format_alert("demo", card))
     print("Demo alert sent.")
 
 

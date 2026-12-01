@@ -36,21 +36,21 @@ def moj(ref, title, unit="Psychology Services", salary="£30,001 to £40,000",
     return dict(ref=ref, title=title, salary=salary, miles=None, town=unit,
                 geo_extra=title, closing=closing, bands=set(),
                 employer="HMPPS / Ministry of Justice",
-                employer_location="HMPPS / MoJ, " + unit,
+                employer_location="HMPPS, " + unit,
                 url="https://x/" + ref, source="moj")
 
 
 class Base(unittest.TestCase):
     def setUp(self):
         watch._PROFILE = None
-        self._saved = (watch.fetch_cards, watch.fetch_moj_cards, watch.criteria_block)
+        self._saved = (watch.fetch_cards, watch.fetch_moj_cards, watch.screen_flags)
         self.batch = {"nhs": [], "moj": []}
         watch.fetch_cards = lambda url, pages: self.batch["nhs"]
         watch.fetch_moj_cards = lambda mon: self.batch["moj"]
-        watch.criteria_block = lambda c: None
+        watch.screen_flags = lambda c: []
 
     def tearDown(self):
-        watch.fetch_cards, watch.fetch_moj_cards, watch.criteria_block = self._saved
+        watch.fetch_cards, watch.fetch_moj_cards, watch.screen_flags = self._saved
         watch._PROFILE = None
 
     def live(self, on):
@@ -84,7 +84,6 @@ class Priority(Base):
         c = moj("m", "Trainee Forensic Psychologist - National Campaign",
                 salary="£36,151 - £37,887", closing="06-Nov-2025")
         self.assertIsNone(watch.filter_card(c, MOJ, True, False))
-        self.assertIn("check the distance", c["note"])
 
 
 class Fallbacks(Base):
@@ -140,6 +139,17 @@ class Sweep(Base):
         state["_priority"]["a"]["closes"] = time.time() - 1
         self.sweep(state)
         self.assertNotIn("a", state["_priority"])
+
+    def test_alert_is_compact(self):
+        c = moj("m", "Trainee Forensic Psychologist - National Campaign",
+                salary="£36,151 - £37,887", closing="06-Nov-2025")
+        c.update(priority=True, setting="prison")
+        lines = watch.format_alert("x", c).split("\n")
+        self.assertEqual(len(lines), 3)
+        self.assertEqual(lines[2], "HMPPS, Psychology Services · prison · £36.2k-£37.9k · closes 6 Nov")
+        c = nhs("n", "Assistant Psychologist", "£28,392 - £31,157")
+        c["employer_location"] = "Coventry and Warwickshire Partnership NHS Trust CV6 6NY"
+        self.assertNotIn("CV6", watch.format_alert("x", c))
 
     def test_seeding_pass_is_silent(self):
         self.batch["nhs"] = [nhs("a", "Trainee Forensic Psychologist")]

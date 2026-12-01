@@ -35,8 +35,8 @@ Each monitor in `monitors.json` has a `source`:
 
 `moj` and `feed` give a place, not a distance, so geography works off
 `towns` (in radius) and `exclude_towns` (out of radius). Anything
-unrecognised is decided by `unknown_location`: `"keep"` alerts it with a
-"check the distance" line, `"drop"` discards it. Matching is whole-word.
+unrecognised is decided by `unknown_location`: `"keep"` alerts it,
+`"drop"` discards it. Matching is whole-word.
 
 Filters on every monitor: `title_filter`, `exclude_title`,
 `exclude_discipline` (other professions, overridden by `protect_title`),
@@ -60,23 +60,25 @@ monitor that only needs to run once per workflow run.
 
 ## Alerts
 
-Two lines: the role, linked to the advert, then where it is and the setting.
-Extra lines are added for a near-miss, and when the location couldn't be
-matched.
+Two or three lines, built for a phone:
 
-NHS Jobs alerts also carry the essential criteria as a tap-to-copy block, with
-a screen line from the rules in `profile.json`:
+```
+🚨 TRAINEE FORENSIC PSYCHOLOGIST        (trainee posts only)
+Trainee Forensic Psychologist           (linked to the advert)
+HMPPS, Psychology Services · prison · £36.2k-£37.9k · closes 6 Nov
+⚠️ needs a 2:1                          (only when something fired)
+```
 
-- `[X]` **block**: can't meet it (for example, a 2:1 is essential).
-- `[~]` **nearmiss**: could nearly get it (for example, forensic or secure
-  experience is essential, or a set length of experience is asked for).
-- `[?]` **check**: read the wording.
-- `Screen: spec not on NHS Jobs`: the trust put the spec in an attachment, so
-  nothing was screened.
+The warning line covers NHS Jobs adverts, whose essential criteria are
+checked against the rules in `profile.json`. It also appears on a fall-back
+role paying under the floor. Rules are `block` (can't meet it) or `nearmiss`
+(could nearly get it). Each has `any` (fire on these phrases) and an
+optional `unless` (stay quiet if one of these is also present). This is a
+keyword match, not a judgement.
 
-The screen is a keyword match, not a judgement. Each rule in `profile.json`
-has `any` (fire on these phrases) and an optional `unless` (stay quiet if one
-of these is also present).
+Reminders say `🚨 Still open - closes 15 Dec` with the link. A search that
+finds nothing gets a one-line ⚠️, at most daily. The weekly heartbeat is one
+✅ line, plus the names of any searches that came back empty.
 
 ## Running
 
