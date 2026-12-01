@@ -3,6 +3,33 @@
 Polls job sources every 15 minutes and pushes newly posted adverts to Telegram.
 Standard library Python, runs free on GitHub Actions.
 
+## Career stage: trainee forensic psychologist first (Dec 2026)
+
+The target is a **trainee forensic psychologist** post, through the HMPPS
+national campaign or an NHS / private secure hospital. Everything else is a
+fall-back. The settings live in `profile.json` under `stage`:
+
+- **Trainee posts** (`priority_title`) alert first, under a siren header, and
+  skip the band, salary and seniority filters, because an NHS trainee post can
+  be Band 6 and an HMPPS one can sit above the fall-back salary cap. Geography
+  still applies. Clinical, counselling and educational trainee posts are
+  excluded. While the advert is still listed, it is re-sent once a day
+  ("Still open - day N"), for up to 28 days.
+- **Fall-backs are switched off for now** (`fallbacks_live: false`): only
+  trainee posts alert. The fall-backs are still marked as seen, so setting it
+  to `true` later does not flood the chat with old adverts.
+- **Pay floor** (`pay_floor`, current Warrants Officer pay): a fall-back role
+  whose pay tops out below it still alerts, tagged as a near-miss, and is sent
+  after everything else.
+- **Setting:** each alert says `hospital` or `prison`. Hospital roles are sent
+  before prison roles.
+- **Screening has a third level, `nearmiss`,** shown as `[~]`, between a
+  blocker and a check. It covers forensic or secure-setting experience listed
+  as essential, and a set length of experience.
+
+The Track B income and support-worker / HCA monitors were removed, along with
+the no-car block.
+
 ## Why it watches TRAC and not just NHS Jobs
 
 Most NHS trusts recruit through **TRAC** (healthjobsuk.com). The advert opens

@@ -33,6 +33,15 @@ def merge(ours, theirs):
                         mine[k] = v
                 ours[name] = mine
                 continue
+            if name == "_priority":
+                # Open trainee posts: ref -> details. Keep every post either
+                # copy knows about; where both do, keep the later reminder
+                # stamp so a reminder is not sent twice.
+                for ref, entry in block.items():
+                    if ref not in mine or entry.get("last", 0) > mine[ref].get("last", 0):
+                        mine[ref] = entry
+                ours[name] = mine
+                continue
             seen = list(mine.get("seen", []))
             known = set(seen)
             seen += [r for r in block.get("seen", []) if r not in known]

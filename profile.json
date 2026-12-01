@@ -5,14 +5,15 @@
     "'any' (a list of words or phrases; if a criterion contains any of them the rule fires).",
     "'unless' is optional - if the criterion also contains one of those, the rule stays quiet.",
     "block = an essential criterion Lewis cannot currently meet.",
-    "check = worth a second look before applying, not a refusal."
+    "check = worth a second look before applying, not a refusal.",
+    "level 'nearmiss' = could nearly get it; still alerted, flagged with what is in the way."
   ],
   "holds": {
     "bsc": "BSc (Hons) Forensic Psychology, 2:2, July 2025",
-    "msc": "MSc Forensic Psychology, Coventry - taught course finished Sep 2026, award Nov 2026",
-    "driving": "Full UK manual licence, no endorsements. NO access to a vehicle.",
-    "paid_relevant_experience": "none",
-    "vetting": "Vetted by West Midlands Police through PSD for the Appropriate Adult role; level unconfirmed",
+    "msc": "MSc Forensic Psychology, Coventry - awarded with Merit, 2026",
+    "driving": "Full UK manual licence, no endorsements. Car expected by the next move.",
+    "paid_relevant_experience": "Warrants Officer (Grade C), Warwickshire Police, from 16 Nov 2026",
+    "vetting": "Warwickshire Police Recruitment Vetting (RV), 2026",
     "volunteering": "Appropriate Adult (vulnerable adults only), Prisoner Befriender, Research Assistant"
   },
   "rules": [
@@ -41,21 +42,6 @@
     },
     {
       "level": "block",
-      "reason": "own vehicle required (licence yes, no car)",
-      "any": [
-        "access to a car",
-        "access to a vehicle",
-        "access to own",
-        "use of a car",
-        "car owner",
-        "own transport",
-        "own vehicle",
-        "must have a vehicle",
-        "car driver with access"
-      ]
-    },
-    {
-      "level": "block",
       "reason": "professional registration not held",
       "any": [
         "hcpc",
@@ -73,8 +59,8 @@
       ]
     },
     {
-      "level": "block",
-      "reason": "a stated length of paid experience is essential",
+      "level": "nearmiss",
+      "reason": "a set length of experience is asked for - count your Warrants Officer months (from 16 Nov 2026)",
       "any": [
         "years experience",
         "years of experience",
@@ -122,6 +108,33 @@
       ]
     },
     {
+      "level": "nearmiss",
+      "reason": "forensic or secure-setting experience essential - judge whether the Warrants work counts",
+      "any": [
+        "forensic setting",
+        "forensic settings",
+        "forensic environment",
+        "forensic service",
+        "forensic services",
+        "forensic mental health",
+        "secure setting",
+        "secure settings",
+        "secure environment",
+        "secure service",
+        "secure services",
+        "secure hospital",
+        "secure care",
+        "criminal justice setting",
+        "criminal justice system",
+        "custodial setting",
+        "prison setting",
+        "prison environment",
+        "working with offenders",
+        "with offenders",
+        "offender population"
+      ]
+    },
+    {
       "level": "check",
       "reason": "vague experience essential - check the wording",
       "any": [
@@ -142,20 +155,6 @@
     },
     {
       "level": "check",
-      "reason": "driving mentioned - he holds the licence, not a car",
-      "any": [
-        "driving licence",
-        "drivers licence",
-        "driver's licence",
-        "full uk licence",
-        "ability to travel",
-        "able to travel between",
-        "travel across sites",
-        "travel to other sites"
-      ]
-    },
-    {
-      "level": "check",
       "reason": "children or young people - Appropriate Adult work was adults only",
       "any": [
         "children",
@@ -170,7 +169,7 @@
     },
     {
       "level": "check",
-      "reason": "vetting or clearance above standard DBS",
+      "reason": "vetting above standard DBS - you hold police RV, check what level they need",
       "any": [
         "enhanced dbs",
         "security clearance",
@@ -198,5 +197,19 @@
         "24/7"
       ]
     }
-  ]
+  ],
+  "stage": {
+    "_readme": [
+      "Career stage, set Dec 2026: the trainee forensic psychologist route is the main target; everything else is a fall-back.",
+      "priority_title: a title matching this is a trainee post. It alerts first, loudly, skips the band/salary/seniority filters (never geography), and is re-sent daily while still advertised.",
+      "fallbacks_live: false = only trainee posts alert. Set to true to switch the fall-back roles back on.",
+      "pay_floor: a fall-back role whose pay tops out under this is still alerted, but tagged near-miss. Current Warrants Officer pay."
+    ],
+    "priority_title": "trainee forensic psycholog|forensic psycholog\\w* in training|forensic psychologist \\(?trainee|psychologist in training|trainee psychologist|\\bFPiT\\b",
+    "priority_exclude": "clinical|counselling|counseling|educational|health psycholog|neuropsycholog|sport|occupational psycholog",
+    "fallbacks_live": false,
+    "pay_floor": 27204,
+    "priority_repeat_hours": 24,
+    "priority_repeat_days": 28
+  }
 }

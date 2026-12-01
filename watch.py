@@ -990,6 +990,70 @@ def profile():
     return _PROFILE
 
 
+# --------------------------------------------------------------------------
+# Career stage: the trainee forensic psychologist route first, everything
+# else is a fall-back. Settings live in profile.json under "stage".
+# --------------------------------------------------------------------------
+
+def stage():
+    return profile().get("stage", {})
+
+
+def is_priority(c):
+    """A trainee forensic psychologist post - the main target.
+
+    Read off the title only. These posts skip the band, salary and seniority
+    filters (an NHS trainee post can be Band 6, and an HMPPS one can sit above
+    a fall-back salary cap), but never the geography."""
+    pattern = stage().get("priority_title", "")
+    if not pattern or not re.search(pattern, c.get("title", ""), re.I):
+        return False
+    block = stage().get("priority_exclude", "")
+    return not (block and re.search(block, c.get("title", ""), re.I))
+
+
+PRISON_HINTS = (r"\bHMP\b|\bHMYOI\b|\bYOI\b|\bprison|\bHMPPS\b|probation|"
+                r"ministry of justice|health in justice|practice plus group|"
+                r"\bonley\b|rye hill|hewell|featherstone|brinsford|oakwood|"
+                r"swinfen hall|five wells")
+HOSPITAL_HINTS = (r"hospital|\bsecure\b|\bward\b|\bNHS\b|foundation trust|"
+                  r"health ?care|mental health|cygnet|st andrew|priory|elysium|"
+                  r"reaside|ardenleigh|psychiatric|inpatient|in-patient")
+
+
+def setting_of(c, source):
+    """'hospital', 'prison' or '' - used to tag and order the alerts.
+
+    The justice board and the prison-healthcare feed are prisons by source.
+    Otherwise it is read from the title, employer and place, prison first,
+    because 'NHS' turns up in prison healthcare adverts too."""
+    text = " ".join(c.get(k) or "" for k in
+                    ("title", "employer", "employer_location", "town"))
+    if source == "moj" or re.search(PRISON_HINTS, text, re.I):
+        return "prison"
+    if source.startswith("trac") or source == "nhs" \
+            or re.search(HOSPITAL_HINTS, text, re.I):
+        return "hospital"
+    return ""
+
+
+def below_floor(c):
+    """(lo, hi) when a fall-back role tops out under the pay floor, else None.
+
+    Tests the top of the range, so a band that starts under the floor and
+    finishes above it is not tagged. Where an advert gives a band but no
+    salary, the band's own range stands in."""
+    floor = stage().get("pay_floor")
+    if not floor:
+        return None
+    pay = annual_salary_range(c.get("salary", ""))
+    if not pay and c.get("bands"):
+        pay = salary_window(set(band_number(b) for b in c["bands"]))
+    if pay and pay[1] < floor:
+        return pay
+    return None
+
+
 def parse_criteria(page):
     """Essential criteria from an NHS Jobs advert page, in advert order.
 
@@ -1028,6 +1092,11 @@ def parse_criteria(page):
     return out
 
 
+# block = cannot meet it. nearmiss = could nearly get it - still worth a look,
+# flagged with the one thing in the way. check = read the wording.
+SEVERITY = {"block": 3, "nearmiss": 2, "check": 1}
+
+
 def screen(criteria):
     """Rule-check the criteria against profile.json.
 
@@ -1061,12 +1130,15 @@ def screen(criteria):
             reason = rule.get("reason", "")
             if (level, reason) not in fired:
                 fired.append((level, reason))
-            if hits.get(i) != "block":
+            if SEVERITY.get(level, 1) > SEVERITY.get(hits.get(i), 0):
                 hits[i] = level
-    # A blocker is the thing worth reading first, so it leads the line.
-    reasons = [r for lvl, r in fired if lvl == "block"] + \
-              [r for lvl, r in fired if lvl != "block"]
-    verdict = "blocked" if "block" in hits.values() else ("check" if hits else "clear")
+    # A blocker is the thing worth reading first, so it leads the line, then
+    # a near-miss, then the things merely worth checking.
+    reasons = [r for lvl, r in sorted(fired, key=lambda f: -SEVERITY.get(f[0], 1))]
+    levels = set(hits.values())
+    verdict = ("blocked" if "block" in levels else
+               "nearmiss" if "nearmiss" in levels else
+               "check" if hits else "clear")
     return verdict, reasons, hits
 
 
@@ -1080,7 +1152,7 @@ def condense(criteria, hits):
         i, (cat, _text) = item
         if hits.get(i) == "block":
             return 0
-        if hits.get(i) == "check":
+        if hits.get(i) in ("nearmiss", "check"):
             return 1
         c = cat.lower()
         if "qualif" in c or "experience" in c or "training" in c:
@@ -1095,7 +1167,8 @@ def condense(criteria, hits):
         cat, text = criteria[i]
         if len(text) > CRITERION_CHARS:
             text = text[:CRITERION_CHARS].rsplit(" ", 1)[0] + "..."
-        mark = {"block": "[X] ", "check": "[?] "}.get(hits.get(i), "- ")
+        mark = {"block": "[X] ", "nearmiss": "[~] ",
+                "check": "[?] "}.get(hits.get(i), "- ")
         line = mark + (cat + ": " if cat else "") + text
         if used + len(line) > CRITERIA_CHARS:
             break
@@ -1151,16 +1224,18 @@ def criteria_block(c):
         return ("Screen: spec not on NHS Jobs - it is in the attached document",
                 "\n".join(body))
 
-    head = {"blocked": "Screen: blocked", "check": "Screen: check",
+    head = {"blocked": "Screen: blocked", "nearmiss": "Screen: near-miss",
+            "check": "Screen: check",
             "clear": "Screen: no flags"}.get(verdict, "")
     if reasons:
         head += " - " + "; ".join(reasons[:3])
-    if any(v == "block" for v in hits.values()):
+    if hits:
+        legend = [k for lvl, k in (("block", "[X] blocker"),
+                                   ("nearmiss", "[~] near-miss"),
+                                   ("check", "[?] worth checking"))
+                  if lvl in hits.values()]
         body.append("")
-        body.append("[X] blocker   [?] worth checking")
-    elif hits:
-        body.append("")
-        body.append("[?] worth checking")
+        body.append("   ".join(legend))
     return head, "\n".join(body)
 
 
@@ -1176,9 +1251,16 @@ def format_alert(monitor_name, c):
     link = '<a href="%s">%s</a>' % (html.escape(c["url"], quote=True),
                                     html.escape(c["title"], quote=False))
     where = c.get("employer_location") or c.get("town") or ""
-    bits = [link]
+    if c.get("setting"):
+        where = (where + " - " if where else "") + c["setting"]
+    bits = []
+    if c.get("priority"):
+        bits.append("\U0001F6A8 <b>TRAINEE FORENSIC PSYCHOLOGIST</b>")
+    bits.append(link)
     if where:
         bits.append(html.escape(where, quote=False))
+    if c.get("nearmiss"):
+        bits.append(html.escape(c["nearmiss"], quote=False))
     if c.get("note"):
         # Keep it to the short form - the long explanation was written for a
         # log, not for a phone.
@@ -1229,6 +1311,44 @@ def load(path, default):
         return default
 
 
+def alert_rank(c):
+    """Send order: trainee posts, then hospital, other, prison - and any
+    near-miss after all of those, in the same order."""
+    if c.get("priority"):
+        return 0
+    rank = {"hospital": 1, "prison": 3}.get(c.get("setting"), 2)
+    return rank + (3 if c.get("nearmiss") else 0)
+
+
+def priority_reminders(priority, monitor_name, current):
+    """Re-send a trainee post once a day while it is still advertised.
+
+    Judged only against the monitor that found it, and only on a pass where
+    that monitor actually returned adverts, so a failed fetch never reads as
+    a closed post. Gone from the listing means closed: the reminders stop.
+    A hard stop after repeat_days keeps a never-closing advert from nagging."""
+    every = stage().get("priority_repeat_hours", 24) * 3600
+    limit = stage().get("priority_repeat_days", 28) * 86400
+    now, out = time.time(), []
+    for ref, p in list(priority.items()):
+        if p.get("monitor") != monitor_name:
+            continue
+        if ref not in current or now - p.get("first", now) > limit:
+            priority.pop(ref)
+            continue
+        if now - p.get("last", 0) < every:
+            continue
+        p["last"] = now
+        day = int((now - p.get("first", now)) // 86400) + 1
+        link = '<a href="%s">%s</a>' % (html.escape(p["url"], quote=True),
+                                        html.escape(p["title"], quote=False))
+        bits = ["\U0001F6A8 <b>Still open - day %s</b>" % day, link]
+        if p.get("where"):
+            bits.append(html.escape(p["where"], quote=False))
+        out.append("\n".join(bits))
+    return out
+
+
 def sweep(monitors, state, first_pass=True):
     """One pass over every monitor. Returns the alerts to send."""
     _CACHE.clear()
@@ -1239,8 +1359,12 @@ def sweep(monitors, state, first_pass=True):
     # Employer+title keys already alerted on, so a job seen first on TRAC does
     # not ping again days later when the NHS Jobs mirror appears.
     alerted_keys = set(state.get("_alerted_keys", []))
+    # Alerts are (rank, message) and sent in rank order: trainee posts first,
+    # then hospital, other and prison roles, then near-misses, then problems.
     alerts = []
     scanned = {}
+    fallbacks_live = stage().get("fallbacks_live", True)
+    priority = state.setdefault("_priority", {})
 
     for mon in monitors:
         name = mon["name"]
@@ -1291,8 +1415,8 @@ def sweep(monitors, state, first_pass=True):
                 else:
                     why = ("either the search has no hits at all or the page "
                            "layout changed")
-                alerts.append("<b>jobwatch problem</b>\n%s scanned nothing - %s."
-                              % (html.escape(name), html.escape(why)))
+                alerts.append((9, "<b>jobwatch problem</b>\n%s scanned nothing - %s."
+                              % (html.escape(name), html.escape(why))))
             continue
         zero.pop(name, None)
 
@@ -1323,6 +1447,7 @@ def sweep(monitors, state, first_pass=True):
         dropped_pay = 0
         dropped_contract = 0
         dropped_employer = 0
+        dropped_paused = 0
         for c in fresh:
             if exclude_employers:
                 emp = norm((c.get("employer") or "") + " "
@@ -1330,10 +1455,17 @@ def sweep(monitors, state, first_pass=True):
                 if any(e and e in emp for e in exclude_employers):
                     dropped_employer += 1
                     continue
-            if title_filter and not re.search(title_filter, c["title"], re.I):
+            # A trainee forensic psychologist post is the main target, so the
+            # title, seniority, discipline, band and salary filters - all
+            # written for the fall-back roles - do not apply to it.
+            prio = is_priority(c)
+            c["priority"] = prio
+            if not prio and title_filter \
+                    and not re.search(title_filter, c["title"], re.I):
                 dropped_title += 1
                 continue
-            if exclude_title and re.search(exclude_title, c["title"], re.I):
+            if not prio and exclude_title \
+                    and re.search(exclude_title, c["title"], re.I):
                 dropped_senior += 1
                 continue
             # Other allied health professions. "Assistant" is the word that also
@@ -1341,9 +1473,16 @@ def sweep(monitors, state, first_pass=True):
             # name rather than the grade - and a title that says psychology is
             # never dropped by this, so "Assistant Psychologist (maternity
             # cover)" survives a maternity exclusion.
-            if exclude_discipline and re.search(exclude_discipline, c["title"], re.I) \
+            if not prio and exclude_discipline \
+                    and re.search(exclude_discipline, c["title"], re.I) \
                     and not (protect_title and re.search(protect_title, c["title"], re.I)):
                 dropped_discipline += 1
+                continue
+            # While the fall-backs are switched off (profile.json, stage),
+            # only trainee posts get through. The rest are still marked seen,
+            # so switching them back on does not flood the chat with old ones.
+            if not prio and not fallbacks_live:
+                dropped_paused += 1
                 continue
             if source == "feed" and seeded and not c["town"] \
                     and (mon.get("location_pattern") or mon.get("closed_pattern")):
@@ -1377,7 +1516,7 @@ def sweep(monitors, state, first_pass=True):
                 dropped_dist += 1
                 continue
             max_salary = mon.get("max_salary")
-            if max_salary:
+            if max_salary and not prio:
                 pay = annual_salary_range(c["salary"])
                 if pay and pay[0] > max_salary:
                     dropped_band += 1
@@ -1387,7 +1526,7 @@ def sweep(monitors, state, first_pass=True):
             # pool says to state the split rather than cut it silently - so the
             # test is on the top of the advertised range.
             min_salary = mon.get("min_salary")
-            if min_salary:
+            if min_salary and not prio:
                 pay = annual_salary_range(c["salary"])
                 if pay and pay[1] < min_salary:
                     dropped_pay += 1
@@ -1404,7 +1543,7 @@ def sweep(monitors, state, first_pass=True):
                 if contract_filter and not re.search(contract_filter, contract, re.I):
                     dropped_contract += 1
                     continue
-            if want_bands:
+            if want_bands and not prio:
                 got = set(band_number(b) for b in c["bands"])
                 if got and not (got & want_bands):
                     dropped_band += 1
@@ -1433,6 +1572,13 @@ def sweep(monitors, state, first_pass=True):
                          "employer poller" % (c.get("employer", "?"),
                                               c["employer_id"]))
                 c["note"] = (c["note"] + "\n" + extra) if c.get("note") else extra
+            c["setting"] = setting_of(c, source)
+            if not prio:
+                low = below_floor(c)
+                if low:
+                    c["nearmiss"] = ("Near-miss: pay tops out at \u00a3{:,}, under "
+                                     "your \u00a3{:,} floor".format(
+                                         low[1], stage().get("pay_floor")))
             kept.append(c)
 
         if dropped_title:
@@ -1451,6 +1597,8 @@ def sweep(monitors, state, first_pass=True):
             print("   %s new but the wrong contract type" % dropped_contract)
         if dropped_employer:
             print("   %s new but a blocked or out-of-region employer" % dropped_employer)
+        if dropped_paused:
+            print("   %s new but fall-backs are switched off" % dropped_paused)
         if dropped_dupe:
             print("   %s already alerted under another search or source" % dropped_dupe)
 
@@ -1464,23 +1612,35 @@ def sweep(monitors, state, first_pass=True):
                 print("      %s (%s, band %s)"
                       % (c["title"], c.get("town") or c["miles"],
                          "/".join(sorted(c["bands"])) or "?"))
-                alerts.append(format_alert(name, c))
+                alerts.append((alert_rank(c), format_alert(name, c)))
                 alerted.add(c["ref"])
                 alerted_keys.add(job_key(c))
+                if c.get("priority"):
+                    now = time.time()
+                    priority[c["ref"]] = {
+                        "title": c["title"], "url": c["url"],
+                        "where": c.get("employer_location") or c.get("town") or "",
+                        "monitor": name, "first": now, "last": now}
             if len(kept) > MAX_ALERTS_PER_MONITOR:
-                alerts.append(
+                alerts.append((8,
                     "<b>%s</b>\n...and %s more. Open the search page."
-                    % (html.escape(name), len(kept) - MAX_ALERTS_PER_MONITOR))
+                    % (html.escape(name), len(kept) - MAX_ALERTS_PER_MONITOR)))
         else:
             print("   no change")
 
         current = {c["ref"] for c in cards}
+        alerts.extend((0, m) for m in priority_reminders(priority, name, current))
         merged = [c["ref"] for c in cards] + \
                  [r for r in prev.get("seen", []) if r not in current]
         state[name] = {"seen": merged[:600], "seeded": True}
 
     if os.environ.get("JOBWATCH_HEARTBEAT"):
         lines = ["<b>Stayin' alive</b>", "jobwatch is running."]
+        if not fallbacks_live:
+            lines.append("Trainee forensic psychologist posts only - "
+                         "fall-back roles are switched off.")
+        if priority:
+            lines.append("Trainee posts still open: %s" % len(priority))
         for mon in monitors:
             lines.append("%s: %s adverts scanned"
                          % (mon["name"], scanned.get(mon["name"], 0)))
@@ -1497,14 +1657,15 @@ def sweep(monitors, state, first_pass=True):
                     lines.append("PROBLEM: %s returned nothing. Either the "
                                  "search genuinely has no hits or the page "
                                  "layout changed." % n)
-        alerts.append("\n".join(lines))
+        alerts.append((9, "\n".join(lines)))
 
     print("\n%s page(s) fetched, %s served from this pass's cache, %s retried"
           % (_STATS["fetched"], _STATS["cached"], _STATS["retried"]))
 
     state["_alerted"] = sorted(alerted)[:4000]
     state["_alerted_keys"] = sorted(alerted_keys)[:4000]
-    return alerts
+    alerts.sort(key=lambda a: a[0])    # stable, so source order holds within a rank
+    return [m for _r, m in alerts]
 
 
 REQUIRED_KEYS = {
@@ -1566,6 +1727,15 @@ def check_monitors(monitors):
             problems.append("%s: contract filter set but probe_body is not - "
                             "wmjobs cards carry no contract type, so the "
                             "filter would never fire" % where)
+
+    for key in ("priority_title", "priority_exclude"):
+        pattern = stage().get(key)
+        if pattern:
+            try:
+                re.compile(pattern)
+            except re.error as e:
+                problems.append("profile.json stage: %s is not a valid regex (%s)"
+                                % (key, e))
 
     for p in problems:
         print("PROBLEM  " + p)
