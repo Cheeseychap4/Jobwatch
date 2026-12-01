@@ -1,12 +1,10 @@
 {
   "_readme": [
-    "Screening rules for the Telegram alert. Plain text - edit this file, not watch.py.",
-    "Each rule has: level ('block' or 'check'), reason (shown in the alert), and",
-    "'any' (a list of words or phrases; if a criterion contains any of them the rule fires).",
-    "'unless' is optional - if the criterion also contains one of those, the rule stays quiet.",
-    "block = an essential criterion Lewis cannot currently meet.",
-    "check = worth a second look before applying, not a refusal.",
-    "level 'nearmiss' = could nearly get it; still alerted, flagged with what is in the way."
+    "Screening rules for the Telegram alert, plus the career-stage settings. Edit this file, not watch.py.",
+    "Each rule: level, reason (shown in the alert), 'any' (fires if a criterion contains any of these phrases),",
+    "and optional 'unless' (stays quiet if the criterion also contains one of these).",
+    "Levels: block = can't meet it; nearmiss = could nearly get it, flagged with what is in the way; check = read the wording.",
+    "'holds' is a reference note for editing the rules; the code does not read it."
   ],
   "holds": {
     "bsc": "BSc (Hons) Forensic Psychology, 2:2, July 2025",
@@ -56,6 +54,20 @@
         "qualified psychologist",
         "qualified social worker",
         "current professional registration"
+      ],
+      "unless": [
+        "eligible",
+        "eligibility",
+        "working towards",
+        "work towards",
+        "on completion",
+        "upon completion",
+        "on qualification",
+        "upon qualification",
+        "in training",
+        "trainee",
+        "enrolled",
+        "or equivalent experience"
       ]
     },
     {
@@ -89,25 +101,6 @@
       ]
     },
     {
-      "level": "block",
-      "reason": "Welsh language essential",
-      "any": [
-        "welsh speaker",
-        "ability to speak welsh",
-        "welsh language"
-      ]
-    },
-    {
-      "level": "check",
-      "reason": "BPS / GBC wording - confirm his BSc route covers it",
-      "any": [
-        "graduate basis",
-        "gbc",
-        "british psychological society",
-        "bps"
-      ]
-    },
-    {
       "level": "nearmiss",
       "reason": "forensic or secure-setting experience essential - judge whether the Warrants work counts",
       "any": [
@@ -132,25 +125,6 @@
         "working with offenders",
         "with offenders",
         "offender population"
-      ]
-    },
-    {
-      "level": "check",
-      "reason": "vague experience essential - check the wording",
-      "any": [
-        "administrative experience",
-        "demonstrable experience",
-        "experience gained",
-        "experience in",
-        "experience of",
-        "experience of working",
-        "experience with",
-        "experience working",
-        "previous experience",
-        "proven experience",
-        "relevant experience",
-        "significant experience",
-        "substantial experience"
       ]
     },
     {
