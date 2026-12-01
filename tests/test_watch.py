@@ -1,0 +1,180 @@
+"""Offline tests: no network, no Telegram. Run from the repo root with
+    python -m unittest discover -s tests
+They pin the behaviour that matters a year from now: trainee posts get
+through and come first, fall-backs obey the stage switch, geography holds."""
+
+import copy
+import io
+import os
+import sys
+import time
+import unittest
+from contextlib import redirect_stdout
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+os.chdir(ROOT)
+sys.path.insert(0, ROOT)
+
+import merge_state  # noqa: E402
+import watch        # noqa: E402
+
+MONITORS = watch.load(watch.CONFIG_FILE, [])
+NHS = next(m for m in MONITORS if m["name"] == "Forensic 40mi")
+MOJ = next(m for m in MONITORS if m["source"] == "moj")
+
+
+def nhs(ref, title, salary="", miles=10, closing=""):
+    emp = "Birmingham and Solihull Mental Health NHS Foundation Trust"
+    return dict(ref=ref, title=title, salary=salary, miles=miles, town="",
+                closing=closing, employer=emp, employer_location=emp,
+                url="https://x/" + ref, source="nhs",
+                bands=watch.detect_bands(title, salary))
+
+
+def moj(ref, title, unit="Psychology Services", salary="£30,001 to £40,000",
+        closing="14-Dec-2026"):
+    return dict(ref=ref, title=title, salary=salary, miles=None, town=unit,
+                geo_extra=title, closing=closing, bands=set(),
+                employer="HMPPS / Ministry of Justice",
+                employer_location="HMPPS / MoJ, " + unit,
+                url="https://x/" + ref, source="moj")
+
+
+class Base(unittest.TestCase):
+    def setUp(self):
+        watch._PROFILE = None
+        self._saved = (watch.fetch_cards, watch.fetch_moj_cards, watch.criteria_block)
+        self.batch = {"nhs": [], "moj": []}
+        watch.fetch_cards = lambda url, pages: self.batch["nhs"]
+        watch.fetch_moj_cards = lambda mon: self.batch["moj"]
+        watch.criteria_block = lambda c: None
+
+    def tearDown(self):
+        watch.fetch_cards, watch.fetch_moj_cards, watch.criteria_block = self._saved
+        watch._PROFILE = None
+
+    def live(self, on):
+        watch.profile()["stage"]["fallbacks_live"] = on
+
+    def sweep(self, state):
+        with redirect_stdout(io.StringIO()):
+            return watch.sweep([NHS, MOJ], state)
+
+
+class Priority(Base):
+    def test_titles(self):
+        yes = ["Trainee Forensic Psychologist", "Forensic Psychologist in Training",
+               "Trainee Forensic Psychologist - National Campaign",
+               "Psychologist in Training - Secure Services"]
+        no = ["Trainee Clinical Psychologist", "Clinical Psychologist in Training",
+              "Trainee Psychological Wellbeing Practitioner", "Assistant Psychologist"]
+        for t in yes:
+            self.assertTrue(watch.is_priority({"title": t}), t)
+        for t in no:
+            self.assertFalse(watch.is_priority({"title": t}), t)
+
+    def test_trainee_skips_band_filter_but_not_distance(self):
+        self.live(False)
+        band6 = nhs("a", "Trainee Forensic Psychologist", "£39,959 - £48,117")
+        far = nhs("b", "Trainee Forensic Psychologist", miles=80)
+        self.assertIsNone(watch.filter_card(band6, NHS, True, False))
+        self.assertEqual(watch.filter_card(far, NHS, True, False), "out of area")
+
+    def test_national_campaign_is_kept_and_flagged(self):
+        c = moj("m", "Trainee Forensic Psychologist - National Campaign",
+                salary="£36,151 - £37,887", closing="06-Nov-2025")
+        self.assertIsNone(watch.filter_card(c, MOJ, True, False))
+        self.assertIn("check the distance", c["note"])
+
+
+class Fallbacks(Base):
+    def test_switch_off_drops_fallbacks(self):
+        c = nhs("a", "Assistant Psychologist - Forensic", "£28,392 - £31,157")
+        self.assertEqual(watch.filter_card(c, NHS, True, False), "fall-backs switched off")
+        self.assertIsNone(watch.filter_card(dict(c), NHS, True, True))
+
+    def test_filters(self):
+        cases = {
+            "Band 4 Service Administrator - Psychology Services": "too senior or the wrong job",
+            "Ward Manager - Forensic": "too senior or the wrong job",
+            "Trainee Clinical Psychologist": "too senior or the wrong job",
+        }
+        for title, why in cases.items():
+            self.assertEqual(watch.filter_card(nhs("x", title, "£32,000"), NHS, True, True), why, title)
+        self.assertIsNone(watch.filter_card(moj("t", "Treatment Manager - HMP Onley", "Onley"), MOJ, True, True))
+        self.assertEqual(watch.filter_card(moj("h", "Programme Facilitator - Hertfordshire",
+                                               "PDU Hertfordshire"), MOJ, True, True), "out of area")
+
+    def test_pay_floor(self):
+        self.assertEqual(watch.below_floor({"salary": "£24,000 - £26,500", "bands": set()}), (24000, 26500))
+        self.assertIsNone(watch.below_floor({"salary": "£26,000 - £29,000", "bands": set()}))
+
+
+class Sweep(Base):
+    def test_order_reminders_and_pruning(self):
+        self.live(True)
+        state = {NHS["name"]: {"seen": [], "seeded": True},
+                 MOJ["name"]: {"seen": [], "seeded": True},
+                 "Removed monitor": {"seen": ["z"], "seeded": True},
+                 "_zero": {"Removed monitor": 1}}
+        self.batch["nhs"] = [nhs("b", "Assistant Psychologist - Forensic", "£28,392 - £31,157"),
+                             nhs("a", "Trainee Forensic Psychologist", "£39,959 - £48,117",
+                                 closing="15 December 2099")]
+        self.batch["moj"] = [moj("m1", "Psychological Assistant - HMP Hewell", "Hewell")]
+        out = self.sweep(state)
+        self.assertEqual(len(out), 3)
+        self.assertIn("TRAINEE FORENSIC PSYCHOLOGIST", out[0])
+        self.assertIn("hospital", out[1])
+        self.assertIn("prison", out[2])
+        self.assertNotIn("Removed monitor", state)
+        self.assertNotIn("Removed monitor", state["_zero"])
+
+        # Nothing new, under a day: silence. Over a day: one reminder.
+        self.assertEqual(self.sweep(state), [])
+        state["_priority"]["a"]["last"] -= 25 * 3600
+        out = self.sweep(state)
+        self.assertEqual(len(out), 1)
+        self.assertIn("Still open", out[0])
+
+        # Past its closing date: reminders stop.
+        state["_priority"]["a"]["closes"] = time.time() - 1
+        self.sweep(state)
+        self.assertNotIn("a", state["_priority"])
+
+    def test_seeding_pass_is_silent(self):
+        self.batch["nhs"] = [nhs("a", "Trainee Forensic Psychologist")]
+        self.batch["moj"] = [moj("m", "Trainee Forensic Psychologist - National Campaign")]
+        self.assertEqual(self.sweep({}), [])
+
+
+class Helpers(unittest.TestCase):
+    def test_closing_dates(self):
+        for text in ("15 December 2026", "14-Dec-2026", "14/12/2026", "14-Dec-2026 23:55"):
+            self.assertIsNotNone(watch.parse_closing(text), text)
+        self.assertIsNone(watch.parse_closing("Ongoing"))
+
+    def test_screen(self):
+        watch._PROFILE = None
+        verdict, _, _ = watch.screen([("Experience", "Experience of working in a forensic setting")])
+        self.assertEqual(verdict, "nearmiss")
+        verdict, _, _ = watch.screen([("Qualifications", "Eligible for HCPC registration on completion")])
+        self.assertNotEqual(verdict, "blocked")
+        verdict, _, _ = watch.screen([("Qualifications", "Psychology degree, 2:1 or above")])
+        self.assertEqual(verdict, "blocked")
+
+    def test_merge_prunes_removed_monitors(self):
+        ours = {"A": {"seen": ["1"], "seeded": True}, "_priority": {"x": {"last": 5}}}
+        theirs = {"A": {"seen": ["2"], "seeded": False}, "Gone": {"seen": [], "seeded": True},
+                  "_priority": {"x": {"last": 9}}}
+        out = merge_state.merge(copy.deepcopy(ours), theirs, {"A"})
+        self.assertEqual(sorted(out), ["A", "_priority"])
+        self.assertEqual(out["A"]["seen"], ["1", "2"])
+        self.assertEqual(out["_priority"]["x"]["last"], 9)
+
+    def test_config_is_valid(self):
+        with redirect_stdout(io.StringIO()):
+            self.assertEqual(watch.check_monitors(MONITORS), 0)
+
+
+if __name__ == "__main__":
+    unittest.main()

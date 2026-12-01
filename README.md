@@ -81,19 +81,45 @@ of these is also present).
 ## Running
 
 ```
-python watch.py           # one pass, or a timed loop via JOBWATCH_LOOP_SECONDS
-python watch.py --check   # validate monitors.json and the stage regexes, no network
+python watch.py                       # one pass, or a timed loop via JOBWATCH_LOOP_SECONDS
+python watch.py --check               # validate monitors.json and the stage regexes, no network
+python watch.py --demo                # send a TEST trainee alert to Telegram
+python -m unittest discover -s tests  # offline tests, no network
 ```
 
-GitHub throttles a 15-minute cron to firings hours apart, so each run stays
-alive for 45 minutes and sweeps every 5 (`JOBWATCH_LOOP_SECONDS`,
-`JOBWATCH_INTERVAL_SECONDS`). State is saved after every pass.
+GitHub throttles the 15-minute cron to roughly one firing every five hours
+(measured Oct–Dec 2026: median gap 5h, worst 18h). Each run therefore stays
+alive for 5.5 hours and sweeps every 10 minutes, and the next firing queues
+behind it, which gives near-continuous cover. Before Dec 2026 runs lasted 45
+minutes, which covered about 14% of the day.
+
+Every run starts with `--check` and the tests. A failure fails the run, and
+GitHub emails you, but the monitor still runs.
+
+From your phone: GitHub app → Jobwatch → Actions → jobwatch → Run workflow.
+Tick **demo_alert** to get a test trainee alert, or **heartbeat** for a
+status summary. Set loop_seconds to 0 for a single pass. A manual run waits
+for any run already going, which can take up to 5.5 hours. To skip the wait,
+cancel the running one first; its state is still saved.
 
 A monitor that scans nothing sends a "jobwatch problem" alert, at most once a
-day. The weekly heartbeat (Mondays 10:00 UTC) lists every monitor's count.
-NHS Jobs' daily 07:00–09:30 maintenance page counts as an outage, not as an
-empty search. A new monitor seeds silently on its first run, and a job listed
-on two sources alerts only once.
+day. A heartbeat listing every monitor's count is sent weekly, timed from
+`state.json`. NHS Jobs' daily 07:00–09:30 maintenance page counts as an
+outage, not as an empty search. A new monitor seeds silently on its first
+run, and a job listed on two sources alerts only once.
+
+## Yearly upkeep
+
+- **April**: update `AFC_BANDS` in `watch.py` to the new Agenda for Change
+  pay scales. Band inference from salary uses them.
+- **After a pay rise**: update `pay_floor` in `profile.json`.
+- **Before the job hunt (about Sept 2027)**: set `fallbacks_live` to `true`,
+  run the workflow with demo_alert ticked, and check the last weekly
+  heartbeat shows a count for every monitor.
+- **HMPPS trainee campaign**: it usually opens once a year. The last one,
+  "Trainee Forensic Psychologist - National Campaign" (job 11155), closed on
+  6 Nov 2025, with location "National" and Psychology Services as the
+  business unit. It needs the MSc completed before applying.
 
 ## Not covered
 
@@ -101,5 +127,6 @@ on two sources alerts only once.
   Cloudflare challenge since early November 2026. Trust posts are picked up
   from the NHS Jobs mirror instead, which can lag. The TRAC poller is in git
   history before December 2026.
-- **St Andrew's Healthcare** recruits through iTrent, which renders in
-  JavaScript and can't be read without a browser.
+- **St Andrew's Healthcare** (Northampton) recruits through iTrent, a
+  session-bound form that can't be read with plain requests, and doesn't post
+  to NHS Jobs. Priory and Elysium do post to NHS Jobs, so those are covered.

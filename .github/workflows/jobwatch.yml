@@ -2,13 +2,13 @@ name: jobwatch
 
 on:
   schedule:
-    # GitHub throttles scheduled workflows, so a 15-minute cron really fires
-    # every 45-90 minutes. Each firing therefore stays alive and re-checks
-    # every few minutes (see JOBWATCH_LOOP_SECONDS below) rather than relying
-    # on the schedule for cadence.
+    # GitHub throttles this to a firing every five hours or so (measured
+    # Oct-Dec 2026: median gap 5h, worst 18h). Each run therefore stays alive
+    # for 5.5 hours and re-checks every 10 minutes, and the next firing queues
+    # behind it, so cover is close to continuous. Public repo: no minutes cost.
+    # The weekly heartbeat is sent from inside watch.py, not from a cron line,
+    # because a queued heartbeat firing gets replaced by the next */15 one.
     - cron: "*/15 * * * *"
-    # Weekly heartbeat: Mondays 10:00 UTC (clear of the jobs.nhs.uk 07:00-09:30 maintenance window).
-    - cron: "0 10 * * 1"
   workflow_dispatch:
     inputs:
       test_ping:
@@ -19,10 +19,14 @@ on:
         description: "Also send the Stayin alive summary"
         type: boolean
         default: false
+      demo_alert:
+        description: "Also send a TEST trainee-post alert, to see what one looks like"
+        type: boolean
+        default: false
       loop_seconds:
         description: "How long this run keeps checking, in seconds (0 = one pass)"
         type: string
-        default: "2700"
+        default: "19800"
 
 permissions:
   contents: write
@@ -34,7 +38,7 @@ concurrency:
 jobs:
   check:
     runs-on: ubuntu-latest
-    timeout-minutes: 55
+    timeout-minutes: 355
     steps:
       - uses: actions/checkout@v4
 
@@ -59,15 +63,29 @@ jobs:
             --data-urlencode chat_id="$TELEGRAM_CHAT_ID" \
             --data-urlencode text="jobwatch test ping - if you can read this, alerts work"
 
-      - name: Run monitor
+      # A failed self-test fails the run (GitHub emails you) but the monitor
+      # below still runs, so a broken test never costs cover.
+      - name: Self-test
+        run: |
+          python watch.py --check
+          python -m unittest discover -s tests
+
+      - name: Demo trainee alert
+        if: ${{ !cancelled() && inputs.demo_alert }}
         env:
           TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
-          JOBWATCH_HEARTBEAT: ${{ (github.event.schedule == '0 10 * * 1' || inputs.heartbeat) && '1' || '' }}
-          # Keep checking for 45 minutes, every 5 minutes. With the runs
-          # queueing behind each other this is close to continuous cover.
-          JOBWATCH_LOOP_SECONDS: ${{ inputs.loop_seconds || '2700' }}
-          JOBWATCH_INTERVAL_SECONDS: "300"
+        run: python watch.py --demo
+
+      - name: Run monitor
+        if: ${{ !cancelled() }}
+        env:
+          TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          JOBWATCH_HEARTBEAT: ${{ inputs.heartbeat && '1' || '' }}
+          # 5.5 hours, a pass every 10 minutes - see the schedule note above.
+          JOBWATCH_LOOP_SECONDS: ${{ inputs.loop_seconds || '19800' }}
+          JOBWATCH_INTERVAL_SECONDS: "600"
         run: python watch.py
 
       - name: Save state

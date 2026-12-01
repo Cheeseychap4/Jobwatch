@@ -34,6 +34,7 @@ MAX_ALERTS_PER_MONITOR = 12
 # again. Long enough that an empty search is not a daily nag, short enough
 # that a dead monitor cannot hide until the weekly heartbeat.
 ZERO_ALERT_SECONDS = 24 * 3600
+HEARTBEAT_SECONDS = 7 * 24 * 3600 - 3600   # weekly, an hour's slack
 ADVERT_BASE = "https://www.jobs.nhs.uk/candidate/jobadvert/"
 
 
@@ -1113,21 +1114,37 @@ def check_monitors(monitors):
     return 1 if problems else 0
 
 
+def demo_alert():
+    """Send a made-up trainee alert through the real formatter and Telegram,
+    so the loud path can be seen working end to end without waiting a year
+    for the campaign. Clearly marked as a test."""
+    card = {"source": "moj", "priority": True, "setting": "prison",
+            "title": "Trainee Forensic Psychologist - National Campaign",
+            "url": MOJ_BASE + "/careers/JobSearch",
+            "employer_location": "HMPPS / MoJ, Psychology Services",
+            "note": "Location not recognised (Psychology Services) - check the distance"}
+    telegram("<b>TEST - not a real advert.</b> This is what a trainee post "
+             "looks like when it lands:\n\n" + format_alert("demo", card))
+    print("Demo alert sent.")
+
+
 def main():
     """One pass by default.
 
     Set JOBWATCH_LOOP_SECONDS to keep sweeping inside a single run, checking
-    every JOBWATCH_INTERVAL_SECONDS. GitHub throttles scheduled workflows on a
-    busy repo - a 15-minute cron really fires every 45 to 90 minutes - so the
-    way to actually check often is to stay alive between firings rather than
-    ask for more firings. State is written after every pass, so a run that is
-    cut short still keeps what it has seen."""
+    every JOBWATCH_INTERVAL_SECONDS. GitHub throttles the 15-minute cron to a
+    firing every five hours or so, so the way to check often is to stay alive
+    between firings rather than ask for more of them. State is written after
+    every pass, so a run that is cut short still keeps what it has seen."""
     monitors = load(CONFIG_FILE, [])
     if not monitors:
         sys.exit("No monitors defined in %s" % CONFIG_FILE)
 
     if "--check" in sys.argv:
         sys.exit(check_monitors(monitors))
+    if "--demo" in sys.argv:
+        demo_alert()
+        return
 
     try:
         budget = int(os.environ.get("JOBWATCH_LOOP_SECONDS", "0"))
@@ -1147,6 +1164,12 @@ def main():
             print("\n----- pass %s (%.0fs into a %ss run)"
                   % (passes, time.time() - started, budget))
         state = load(STATE_FILE, {})
+        # Weekly heartbeat, timed from state rather than a cron line, because
+        # GitHub drops a queued scheduled run when the next one fires.
+        if passes == 1 and time.time() - state.get("_heartbeat", 0) > HEARTBEAT_SECONDS:
+            os.environ["JOBWATCH_HEARTBEAT"] = "1"
+        if os.environ.get("JOBWATCH_HEARTBEAT"):
+            state["_heartbeat"] = time.time()
         alerts = sweep(monitors, state, first_pass=(passes == 1))
         for msg in alerts:
             telegram(msg)
