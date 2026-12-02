@@ -29,9 +29,11 @@ Each monitor in `monitors.json` has a `source`:
   keyword. Prison posts are never on NHS Jobs. The board gives a salary band,
   not an AfC band, so `max_salary` stands in for band filtering. Its location
   is often a service name, so the job title is read for the prison name too.
-- `"feed"`: a private provider's own sitemap (Cygnet, Practice Plus Group
-  Health in Justice). A sitemap gives only URLs, so a new advert is opened once
-  to read its location and check it has not already closed.
+- `"feed"`: a provider's own sitemap. A sitemap gives only URLs, so a new
+  advert is opened once to read its location and check it hasn't already
+  closed. Where the URL has no title either (Priory), the title is read from
+  the advert too (`title_pattern`). URL path words count towards geography:
+  G4S, for example, puts the town in the URL.
 
 `moj` and `feed` give a place, not a distance, so geography works off
 `towns` (in radius) and `exclude_towns` (out of radius). Anything
@@ -89,11 +91,13 @@ python watch.py --demo                # send a TEST trainee alert to Telegram
 python -m unittest discover -s tests  # offline tests, no network
 ```
 
-GitHub throttles the 15-minute cron to roughly one firing every five hours
-(measured Oct–Dec 2026: median gap 5h, worst 18h). Each run therefore stays
-alive for 5.5 hours and sweeps every 10 minutes, and the next firing queues
-behind it, which gives near-continuous cover. Before Dec 2026 runs lasted 45
-minutes, which covered about 14% of the day.
+GitHub throttles the 15-minute cron to roughly one firing every five hours,
+and sometimes 18 (measured Oct–Dec 2026). So each run stays alive for 5.5
+hours, sweeps every 10 minutes, and queues its own successor as its last
+step. That gives 24-hour cover. The schedule is only a backup that restarts
+the chain if it breaks. A run whose monitor step failed doesn't queue a
+successor, so a crash can't loop. Before Dec 2026, runs lasted 45 minutes,
+which covered about 14% of the day.
 
 Every run starts with `--check` and the tests. A failure fails the run, and
 GitHub emails you, but the monitor still runs.
@@ -123,12 +127,35 @@ run, and a job listed on two sources alerts only once.
   6 Nov 2025, with location "National" and Psychology Services as the
   business unit. It needs the MSc completed before applying.
 
+## Coverage (Dec 2026)
+
+| Where the jobs are | How it's watched |
+|---|---|
+| HMPPS prisons, probation, the trainee campaign | MoJ board: house terms + in-radius prisons by name |
+| NHS trusts within 40 miles of Leamington (e.g. BSMHFT: Reaside, Ardenleigh; CWPT; Northamptonshire; Leicestershire Partnership) | NHS Jobs, 40 miles: `assistant psychologist`, `psychologist`, `psychology`, `forensic` |
+| Priory, Elysium | NHS Jobs; Priory also its own site |
+| Cygnet | own site |
+| Prison healthcare (Practice Plus Group) | own site |
+| G4S prisons (Oakwood, Rye Hill, Five Wells) | own site |
+
+In-radius prisons: Onley, Rye Hill, Five Wells, Hewell, Birmingham,
+Featherstone, Brinsford, Oakwood, Swinfen Hall, Long Lartin, Gartree,
+Leicester, Fosse Way, Bullingdon, Grendon/Springhill, Woodhill, Stafford.
+They are named in each `towns` list. Region words ("East Midlands", "Thames
+Valley") stay excluded, but a named in-radius place in the title wins.
+
+Universities (jobs.ac.uk) are left out deliberately: lecturing and PhDs,
+not Stage 2.
+
 ## Not covered
 
 - **TRAC (healthjobsuk.com)** has blocked GitHub's servers behind a
   Cloudflare challenge since early November 2026. Trust posts are picked up
   from the NHS Jobs mirror instead, which can lag. The TRAC poller is in git
   history before December 2026.
-- **St Andrew's Healthcare** (Northampton) recruits through iTrent, a
-  session-bound form that can't be read with plain requests, and doesn't post
-  to NHS Jobs. Priory and Elysium do post to NHS Jobs, so those are covered.
+- **St Andrew's Healthcare** (Northampton) recruits through iTrent, a form
+  built in JavaScript that can't be read with plain requests, and doesn't
+  post to NHS Jobs. Check it by hand.
+- **Elysium's own site** and **Civil Service Jobs** sit behind bot checks.
+  Elysium posts to NHS Jobs. The HMPPS campaign is on the MoJ board.
+- **Find a Job (DWP)** refuses automated requests.

@@ -289,8 +289,10 @@ def fetch_cards(url, pages):
 
 
 def slug_title(url):
-    """Human-ish title from the last path segment of a job URL."""
-    seg = [s for s in url.split("?")[0].split("/") if s]
+    """Human-ish title from the last wordy path segment of a job URL
+    (G4S ends its URLs in two numeric ids, so those are skipped)."""
+    seg = [s for s in url.split("?")[0].split("/")
+           if s and not re.fullmatch(r"[\d.]+", s)]
     if not seg:
         return ""
     s = seg[-1]
@@ -300,25 +302,28 @@ def slug_title(url):
     return s.strip().title()
 
 
-def feed_probe(url, location_pattern, closed_pattern=""):
-    """Open one provider advert; return (location, closed).
+def feed_probe(url, mon):
+    """Open one provider advert; return {"title", "town", "closed"}.
 
-    Provider sitemaps carry no location, and they also lag behind closures -
-    Practice Plus Group's sitemap still listed an Assistant Psychologist whose
-    advert already read "Vacancy Not Found". So the same fetch does both jobs.
-    Only ever called for an advert that is BOTH new and past the title filter,
-    so it costs a handful of requests a run rather than hundreds."""
+    Provider sitemaps carry no location (and some no readable title), and
+    they lag behind closures - Practice Plus Group's sitemap still listed an
+    Assistant Psychologist whose advert already read "Vacancy Not Found". So
+    one fetch does all three jobs. Only called for new adverts on a seeded
+    monitor, so it costs a handful of requests a pass, not hundreds."""
+    out = {"title": "", "town": "", "closed": False}
     try:
         page = fetch(url)
     except Exception as e:
         print("   advert lookup failed for %s: %s" % (url, e))
-        return "", False
-    if closed_pattern and re.search(closed_pattern, page, re.I):
-        return "", True
-    if not location_pattern:
-        return "", False
-    m = re.search(location_pattern, page, re.S | re.I)
-    return (strip_tags(m.group(1)).strip() if m else ""), False
+        return out
+    if mon.get("closed_pattern") and re.search(mon["closed_pattern"], page, re.I):
+        out["closed"] = True
+        return out
+    for key, pattern in (("title", "title_pattern"), ("town", "location_pattern")):
+        m = mon.get(pattern) and re.search(mon[pattern], page, re.S | re.I)
+        if m:
+            out[key] = re.sub(r"\s+", " ", strip_tags(m.group(1))).strip()
+    return out
 
 
 def fetch_feed_cards(mon):
@@ -339,8 +344,11 @@ def fetch_feed_cards(mon):
         if not title or u in seen:
             continue
         seen.add(u)
+        # The URL path often names the place (G4S: /job/rugby/...; Cygnet:
+        # the hospital), so its words are read for geography too.
+        path = re.sub(r"[-_/]+", " ", urllib.parse.urlparse(u).path)
         out.append({"source": "feed", "ref": "feed:" + u, "url": u,
-                    "title": title, "town": "", "salary": "",
+                    "title": title, "town": "", "salary": "", "geo_extra": path,
                     "employer": employer, "employer_location": employer,
                     "miles": None, "closing": "", "bands": detect_bands(title, "")})
     return out
@@ -759,6 +767,18 @@ def filter_card(c, mon, seeded, fallbacks_live):
     seniority, discipline, band and salary filters - all written for the
     fall-back roles - do not apply to it. Geography always does."""
     source = mon.get("source", "nhs")
+    probe = (source == "feed" and seeded and not c["town"]
+             and any(mon.get(k) for k in ("title_pattern", "location_pattern",
+                                          "closed_pattern")))
+    # A provider whose URLs carry no title (Priory) is opened first, so the
+    # title filters have something to read.
+    if probe and mon.get("title_pattern"):
+        info = feed_probe(c["url"], mon)
+        if info["closed"]:
+            return "already closed"
+        c["title"] = info["title"] or c["title"]
+        c["town"] = info["town"]
+        probe = False
     title = c["title"]
     prio = c["priority"] = is_priority(c)
 
@@ -780,14 +800,13 @@ def filter_card(c, mon, seeded, fallbacks_live):
         if not fallbacks_live:
             return "fall-backs switched off"
 
-    # A sitemap gives no location, and can lag behind a closure, so a new
-    # advert is opened once for both. Not on the seeding pass.
-    if source == "feed" and seeded and not c["town"] \
-            and (mon.get("location_pattern") or mon.get("closed_pattern")):
-        c["town"], closed = feed_probe(c["url"], mon.get("location_pattern", ""),
-                                       mon.get("closed_pattern", ""))
-        if closed:
+    # Otherwise a new advert is opened only once it has passed the title
+    # filters, for its location and to check it has not already closed.
+    if probe:
+        info = feed_probe(c["url"], mon)
+        if info["closed"]:
             return "already closed"
+        c["town"] = info["town"]
 
     if source in ("feed", "moj"):
         where = geo(c, [norm(t) for t in mon.get("towns", [])],
@@ -957,7 +976,7 @@ def sweep(monitors, state, first_pass=True):
 REQUIRED_KEYS = {"nhs": ["url"], "feed": ["url"], "moj": ["keywords"]}
 REGEX_KEYS = ("title_filter", "exclude_title", "exclude_discipline",
               "protect_title", "url_filter", "location_pattern",
-              "closed_pattern")
+              "closed_pattern", "title_pattern")
 
 
 def check_monitors(monitors):

@@ -2,12 +2,12 @@ name: jobwatch
 
 on:
   schedule:
-    # GitHub throttles this to a firing every five hours or so (measured
-    # Oct-Dec 2026: median gap 5h, worst 18h). Each run therefore stays alive
-    # for 5.5 hours and re-checks every 10 minutes, and the next firing queues
-    # behind it, so cover is close to continuous. Public repo: no minutes cost.
-    # The weekly heartbeat is sent from inside watch.py, not from a cron line,
-    # because a queued heartbeat firing gets replaced by the next */15 one.
+    # GitHub throttles this to a firing every five hours or so, sometimes 18
+    # (measured Oct-Dec 2026). So each run stays alive for 5.5 hours, checks
+    # every 10 minutes, and queues its own successor at the end (last step).
+    # The schedule is only the backup that restarts the chain if it breaks.
+    # Public repo: no minutes cost. The weekly heartbeat is sent from inside
+    # watch.py, because a queued heartbeat firing gets replaced by the next.
     - cron: "*/15 * * * *"
   workflow_dispatch:
     inputs:
@@ -30,6 +30,7 @@ on:
 
 permissions:
   contents: write
+  actions: write   # to queue the next run
 
 concurrency:
   group: jobwatch
@@ -78,6 +79,7 @@ jobs:
         run: python watch.py --demo
 
       - name: Run monitor
+        id: monitor
         if: ${{ !cancelled() }}
         env:
           TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
@@ -119,3 +121,12 @@ jobs:
           done
           echo "could not save state after 5 attempts"
           exit 1
+
+      # Only after a run that worked: a run that crashes at start would
+      # otherwise re-queue itself every few seconds. A one-pass manual run
+      # (loop_seconds 0) does not chain either.
+      - name: Queue the next run
+        if: ${{ !cancelled() && steps.monitor.outcome == 'success' && inputs.loop_seconds != '0' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run jobwatch.yml --ref main --repo "${{ github.repository }}"

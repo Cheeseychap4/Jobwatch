@@ -6,6 +6,7 @@ through and come first, fall-backs obey the stage switch, geography holds."""
 import copy
 import io
 import os
+import re
 import sys
 import time
 import unittest
@@ -155,6 +156,48 @@ class Sweep(Base):
         self.batch["nhs"] = [nhs("a", "Trainee Forensic Psychologist")]
         self.batch["moj"] = [moj("m", "Trainee Forensic Psychologist - National Campaign")]
         self.assertEqual(self.sweep({}), [])
+
+
+class Coverage(Base):
+    def mon(self, name):
+        return next(m for m in MONITORS if m["name"].startswith(name))
+
+    def test_prisons_in_radius_are_kept(self):
+        for title, unit in (("Psychological Assistant - HMP Grendon", "Grendon"),
+                            ("Programme Facilitator - HMP Five Wells", "Five Wells"),
+                            ("Assistant Psychologist - HMP Long Lartin", "Long Lartin"),
+                            ("Psychological Assistant - HMP Bullingdon", "Thames Valley")):
+            c = moj("x", title, unit, salary="£26,000 - £29,000")
+            self.assertIsNone(watch.filter_card(c, MOJ, True, True), title)
+
+    def test_g4s_reads_the_town_from_the_url(self):
+        g4s = self.mon("G4S")
+        self.assertTrue(re.search(g4s["url_filter"], "https://careers.g4s.com/en/job/rugby/x/3219/1"))
+        url = "https://careers.g4s.com/en/job/rugby/assistant-psychologist/3219/46566429760"
+        page = '<?xml version="1.0"?><urlset><url><loc>%s</loc></url></urlset>' % url
+        saved = watch.fetch
+        watch.fetch = lambda u: page
+        try:
+            c = watch.fetch_feed_cards(g4s)[0]
+        finally:
+            watch.fetch = saved
+        self.assertEqual(c["title"], "Assistant Psychologist")
+        self.assertIsNone(watch.filter_card(c, g4s, True, True))
+
+    def test_priory_title_comes_from_the_advert(self):
+        priory = self.mon("Priory")
+        page = ('<title>Assistant Psychologist - Priory Hospital Barnt Green | Priory Careers</title>'
+                '"addressLocality":"Birmingham"')
+        saved = watch.fetch
+        watch.fetch = lambda u: page
+        try:
+            c = {"source": "feed", "ref": "p", "url": "https://jobs.priorygroup.com/postings/abc",
+                 "title": "Abc", "town": "", "salary": "", "bands": set(), "geo_extra": ""}
+            self.assertIsNone(watch.filter_card(c, priory, True, True))
+        finally:
+            watch.fetch = saved
+        self.assertTrue(c["title"].startswith("Assistant Psychologist"))
+        self.assertEqual(c["town"], "Birmingham")
 
 
 class Helpers(unittest.TestCase):
