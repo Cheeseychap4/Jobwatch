@@ -44,14 +44,14 @@ def moj(ref, title, unit="Psychology Services", salary="£30,001 to £40,000",
 class Base(unittest.TestCase):
     def setUp(self):
         watch._PROFILE = None
-        self._saved = (watch.fetch_cards, watch.fetch_moj_cards, watch.screen_flags)
+        self._saved = (watch.fetch_cards, watch.fetch_moj_cards, watch.read_advert)
         self.batch = {"nhs": [], "moj": []}
         watch.fetch_cards = lambda url, pages: self.batch["nhs"]
         watch.fetch_moj_cards = lambda mon: self.batch["moj"]
-        watch.screen_flags = lambda c: []
+        watch.read_advert = lambda c: c.update(flags=[], stage2=False)
 
     def tearDown(self):
-        watch.fetch_cards, watch.fetch_moj_cards, watch.screen_flags = self._saved
+        watch.fetch_cards, watch.fetch_moj_cards, watch.read_advert = self._saved
         watch._PROFILE = None
 
     def live(self, on):
@@ -186,7 +186,7 @@ class Coverage(Base):
 
     def test_priory_title_comes_from_the_advert(self):
         priory = self.mon("Priory")
-        page = ('<title>Assistant Psychologist - Priory Hospital Barnt Green | Priory Careers</title>'
+        page = ('<title>Assistant Psychologist - Secure Services - Priory Hospital Barnt Green | Priory Careers</title>'
                 '"addressLocality":"Birmingham"')
         saved = watch.fetch
         watch.fetch = lambda u: page
@@ -198,6 +198,39 @@ class Coverage(Base):
             watch.fetch = saved
         self.assertTrue(c["title"].startswith("Assistant Psychologist"))
         self.assertEqual(c["town"], "Birmingham")
+
+
+class Relevance(Base):
+    """Only posts that count towards forensic Stage 2, or lead to one."""
+
+    def test_non_forensic_posts_dropped(self):
+        general = next(m for m in MONITORS if m["name"] == "Psychologist 40mi")
+        for title, why in (
+                ("Band 5 Psychological Wellbeing Practitioner", "too senior or the wrong job"),
+                ("NHS Talking Therapies High Intensity Therapist", "not a target title"),
+                ("Assistant Psychologist - Stroke Service", "too senior or the wrong job"),
+                ("Assistant Psychologist - Community Mental Health", "not a forensic service")):
+            self.assertEqual(watch.filter_card(nhs("x", title, "£28,392 - £31,157"), general, True, True), why, title)
+        self.assertIsNone(watch.filter_card(
+            nhs("y", "Assistant Psychologist - Forensic Services", "£28,392 - £31,157"), general, True, True))
+        self.assertIsNone(watch.filter_card(
+            nhs("z", "Assistant Psychologist - Reaside Clinic", "£28,392 - £31,157"), general, True, True))
+
+    def test_internal_and_bank_posts_never_get_through(self):
+        for title in ("*E.O.I MPFT ONLY* Assistant Psychologist", "Bank Assistant Psychologist",
+                      "Trainee Forensic Psychologist (Internal Applicants Only)"):
+            self.assertEqual(watch.filter_card(nhs("x", title, "£28,392 - £31,157"), NHS, True, True),
+                             "internal, bank or unpaid", title)
+
+    def test_stage2_signal(self):
+        saved = watch.fetch
+        watch.fetch = lambda u: "<p>You will be supported to enrol on the BPS Stage 2 qualification.</p>"
+        try:
+            c = moj("m", "Psychological Assistant - HMP Hewell", "Hewell")
+            self._saved[2](c)    # the real read_advert, not the test stub
+        finally:
+            watch.fetch = saved
+        self.assertTrue(c["stage2"])
 
 
 class Helpers(unittest.TestCase):

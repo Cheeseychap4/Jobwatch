@@ -617,20 +617,23 @@ def screen(criteria):
     return verdict, reasons, hits
 
 
-def screen_flags(c):
-    """Short reasons an NHS advert's essential criteria block or nearly
-    block an application. Empty when nothing fired, the spec sits in an
-    attachment, or the source is not NHS Jobs (the other boards each lay
-    the spec out differently)."""
-    if c.get("source") != "nhs":
-        return []
+def read_advert(c):
+    """Open the advert once (cached for the pass) and note what it says:
+    c["flags"] - short reasons the essential criteria block or nearly block
+    an application (NHS Jobs only: the other boards lay the spec out
+    differently); c["stage2"] - the advert mentions Stage 2 or supervised
+    practice, the best sign a fall-back post would count towards it."""
+    c["flags"], c["stage2"] = [], False
     try:
-        criteria = parse_criteria(fetch(c["url"]))
+        page = fetch(c["url"])
     except Exception as e:
-        print("   criteria fetch failed for %s (%s)" % (c["url"], e))
-        return []
-    _verdict, reasons, _hits = screen(criteria)
-    return reasons[:2]
+        print("   advert fetch failed for %s (%s)" % (c["url"], e))
+        return
+    signal = stage().get("stage2_signal")
+    c["stage2"] = bool(signal and re.search(signal, strip_tags(page), re.I))
+    if c.get("source") == "nhs":
+        _verdict, reasons, _hits = screen(parse_criteria(page))
+        c["flags"] = reasons[:2]
 
 
 POSTCODE = re.compile(r"\b[A-Z]{1,2}\d[A-Z\d]?\s*\d[A-Z]{2}\b")
@@ -664,11 +667,13 @@ def format_alert(monitor_name, c):
         lines.append("\U0001F6A8 <b>TRAINEE FORENSIC PSYCHOLOGIST</b>")
     lines.append('<a href="%s">%s</a>' % (html.escape(c["url"], quote=True),
                                           html.escape(c["title"], quote=False)))
+    read_advert(c)
     closes = short_date(c.get("closing"))
     facts = [short_where(c), c.get("setting", ""), short_pay(c.get("salary")),
-             "closes " + closes if closes else ""]
+             "closes " + closes if closes else "",
+             "Stage 2 mentioned" if c["stage2"] and not c.get("priority") else ""]
     lines.append(html.escape(" · ".join(f for f in facts if f), quote=False))
-    warn = screen_flags(c)
+    warn = list(c["flags"])
     if c.get("nearmiss"):
         warn.append(c["nearmiss"])
     if warn:
@@ -781,6 +786,9 @@ def filter_card(c, mon, seeded, fallbacks_live):
         probe = False
     title = c["title"]
     prio = c["priority"] = is_priority(c)
+    never = stage().get("never_title")
+    if never and re.search(never, title, re.I):
+        return "internal, bank or unpaid"
 
     if not prio:
         if mon.get("title_filter") and not re.search(mon["title_filter"], title, re.I):
@@ -795,6 +803,14 @@ def filter_card(c, mon, seeded, fallbacks_live):
                 and re.search(mon["exclude_discipline"], title, re.I) \
                 and not (protect and re.search(protect, title, re.I)):
             return "another clinical discipline"
+        # A general search (psychology, psychologist) also turns up posts in
+        # stroke, perinatal and the like, which do not count towards forensic
+        # Stage 2. Those monitors keep a fall-back only if the title or the
+        # employer says forensic, secure, prison or similar; the Forensic
+        # search picks up the rest by its own full-text match.
+        ctx = mon.get("fallback_context")
+        if ctx and not re.search(ctx, title + " " + (c.get("employer_location") or ""), re.I):
+            return "not a forensic service"
         # Fall-backs switched off: still marked seen, so switching them back
         # on does not flood the chat with old adverts.
         if not fallbacks_live:
@@ -976,7 +992,7 @@ def sweep(monitors, state, first_pass=True):
 REQUIRED_KEYS = {"nhs": ["url"], "feed": ["url"], "moj": ["keywords"]}
 REGEX_KEYS = ("title_filter", "exclude_title", "exclude_discipline",
               "protect_title", "url_filter", "location_pattern",
-              "closed_pattern", "title_pattern")
+              "closed_pattern", "title_pattern", "fallback_context")
 
 
 def check_monitors(monitors):
@@ -1015,7 +1031,7 @@ def check_monitors(monitors):
                                 % (where, key, e))
 
 
-    for key in ("priority_title", "priority_exclude"):
+    for key in ("priority_title", "priority_exclude", "never_title", "stage2_signal"):
         pattern = stage().get(key)
         if pattern:
             try:

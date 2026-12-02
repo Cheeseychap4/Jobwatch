@@ -59,6 +59,17 @@ monitor that only needs to run once per workflow run.
   alerts, but it is tagged near-miss and sent last.
 - **Setting**: every alert says `hospital` or `prison`, and hospital roles are
   sent before prison roles.
+- **`never_title`**: nothing gets past this, trainee posts included. It
+  covers internal-only and EOI posts, bank, sessional, voluntary and honorary.
+- **Forensic only**: the general NHS searches (`psychology`, `psychologist`,
+  `assistant psychologist`) and Priory keep a fall-back only if its title or
+  employer says forensic, secure, prison, OPD or similar (`fallback_context`).
+  The `forensic` search catches the rest by its full-text match. Talking
+  Therapies, PWP, stroke, perinatal, older adults, CAMHS and similar posts are
+  excluded by title, because they don't count towards forensic Stage 2.
+- **`stage2_signal`**: if a fall-back advert mentions Stage 2, the QFP or
+  supervised practice, the alert says `Stage 2 mentioned`. That's the best
+  sign the post would count towards Stage 2.
 
 ## Alerts
 

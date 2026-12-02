@@ -133,13 +133,17 @@
       "Career stage, set Dec 2026: the trainee forensic psychologist route is the main target; everything else is a fall-back.",
       "priority_title: a title matching this is a trainee post. It alerts first, loudly, skips the band/salary/seniority filters (never geography), and is re-sent daily while still advertised.",
       "fallbacks_live: false = only trainee posts alert. Set to true to switch the fall-back roles back on.",
-      "pay_floor: a fall-back role whose pay tops out under this is still alerted, but tagged near-miss. Current Warrants Officer pay."
+      "pay_floor: a fall-back role whose pay tops out under this is still alerted, but tagged near-miss. Current Warrants Officer pay.",
+      "never_title: titles nothing gets past, trainee posts included - internal-only, bank, sessional, voluntary, honorary.",
+      "stage2_signal: if the advert text matches, the alert says 'Stage 2 mentioned' - the employer talks about Stage 2 / supervised practice."
     ],
     "priority_title": "trainee forensic psycholog|forensic psycholog\\w* in training|forensic psychologist \\(?trainee|psychologist in training|trainee psychologist|\\bFPiT\\b",
     "priority_exclude": "clinical|counselling|counseling|educational|health psycholog|neuropsycholog|sport|occupational psycholog",
     "fallbacks_live": false,
     "pay_floor": 27204,
     "priority_repeat_hours": 24,
-    "priority_repeat_days": 28
+    "priority_repeat_days": 28,
+    "never_title": "internal (applicants? )?only|internal candidates|\\bE\\.?O\\.?I\\b|expressions? of interest|existing (staff|employees)|\\bbank\\b|\\bsessional\\b|\\bvoluntary\\b|\\bvolunteer\\b|honorary",
+    "stage2_signal": "stage\\s*(2|two)\\b|qualification in forensic psychology|\\bQFP\\b|chartered status|supervised practice|towards (hcpc )?registration as a forensic"
   }
 }
