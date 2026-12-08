@@ -2,6 +2,7 @@
  "AP / psychology 40mi": {
   "seeded": true,
   "seen": [
+   "L0034-26-00322",
    "E0363-26-00003",
    "E0363-26-00002",
    "A0239-26-00000",
@@ -600,8 +601,7 @@
    "E0177-26-00213",
    "E0505-26-00030",
    "B0055-26-00000",
-   "M0004-26-00000",
-   "C9320-26-00033"
+   "M0004-26-00000"
   ]
  },
  "Cygnet Health Care (own site)": {
@@ -827,6 +827,9 @@
    "feed:https://careers.cygnetgroup.com/job/regional-bank-support-worker-across-the-east-midlands-5/",
    "feed:https://careers.cygnetgroup.com/job/day-support-worker-27/",
    "feed:https://careers.cygnetgroup.com/job/assistant-psychologist-part-time-2/",
+   "feed:https://careers.cygnetgroup.com/job/team-leader-13/",
+   "feed:https://careers.cygnetgroup.com/job/support-worker-482/",
+   "feed:https://careers.cygnetgroup.com/job/bank-support-worker-night-shift/",
    "feed:https://careers.cygnetgroup.com/job/bank-registered-mental-health-nurse-rmn-4/",
    "feed:https://careers.cygnetgroup.com/job/part-time-administrator-ftc-12-months/",
    "feed:https://careers.cygnetgroup.com/job/registered-mental-health-nurse-rmn-99/",
@@ -1203,10 +1206,7 @@
    "feed:https://careers.cygnetgroup.com/job/specialist-highly-speech-and-language-therapist-2/",
    "feed:https://careers.cygnetgroup.com/job/highly-specialist-dietitian-part-time/",
    "feed:https://careers.cygnetgroup.com/job/catering-assistant-part-time-22-hours-2/",
-   "feed:https://careers.cygnetgroup.com/job/registered-mental-health-nurse-rmn-rnld-rgn/",
-   "feed:https://careers.cygnetgroup.com/job/qualified-psychologist-12-month-ftc-2/",
-   "feed:https://careers.cygnetgroup.com/job/senior-hospital-administrator/",
-   "feed:https://careers.cygnetgroup.com/job/night-care-rehabilitation-assistant-3/"
+   "feed:https://careers.cygnetgroup.com/job/registered-mental-health-nurse-rmn-rnld-rgn/"
   ]
  },
  "Forensic 40mi": {
@@ -1625,6 +1625,7 @@
  "HMPPS / MoJ board \u2014 in-radius establishments": {
   "seeded": true,
   "seen": [
+   "moj:25062",
    "moj:22973",
    "moj:23954",
    "moj:24676",
@@ -1638,6 +1639,7 @@
    "moj:20617",
    "moj:24626",
    "moj:24632",
+   "moj:25060",
    "moj:24852",
    "moj:24620",
    "moj:23182",
