@@ -2,6 +2,7 @@
  "AP / psychology 40mi": {
   "seeded": true,
   "seen": [
+   "C9217-146-26-27",
    "C0020-26-00128",
    "E0132-26-00212",
    "E0132-26-00210",
@@ -600,8 +601,7 @@
    "C9327-26-00034",
    "C9358-26-00031",
    "C9164-26-00027",
-   "C9284-26-00016",
-   "E0281-26-00010"
+   "C9284-26-00016"
   ]
  },
  "Cygnet Health Care (own site)": {
@@ -757,7 +757,6 @@
    "feed:https://careers.cygnetgroup.com/job/bank-housekeeper-50/",
    "feed:https://careers.cygnetgroup.com/job/bank-support-worker-216/",
    "feed:https://careers.cygnetgroup.com/job/maintenance-operative-46/",
-   "feed:https://careers.cygnetgroup.com/job/ward-manager-6/",
    "feed:https://careers.cygnetgroup.com/job/support-worker-haven-ward-2/",
    "feed:https://careers.cygnetgroup.com/job/bank-support-worker-217/",
    "feed:https://careers.cygnetgroup.com/job/data-quality-stewardship-lead/",
@@ -768,7 +767,6 @@
    "feed:https://careers.cygnetgroup.com/job/bank-health-care-support-worker-2/",
    "feed:https://careers.cygnetgroup.com/job/female-night-support-worker-13/",
    "feed:https://careers.cygnetgroup.com/job/activity-coordinator-40/",
-   "feed:https://careers.cygnetgroup.com/job/consultant-psychiatrist-female-acute-12/",
    "feed:https://careers.cygnetgroup.com/job/registered-mental-health-nurse-rmn-106/",
    "feed:https://careers.cygnetgroup.com/job/activity-co-ordinator-42/",
    "feed:https://careers.cygnetgroup.com/job/activity-coordinator-43/",
@@ -830,6 +828,12 @@
    "feed:https://careers.cygnetgroup.com/job/physical-health-lead-assistant/",
    "feed:https://careers.cygnetgroup.com/job/clinical-team-leader-rmn-rnld-18/",
    "feed:https://careers.cygnetgroup.com/job/qualified-psychologist-clinical-or-counselling-2/",
+   "feed:https://careers.cygnetgroup.com/job/bank-registered-mental-health-nurse-rmn-6/",
+   "feed:https://careers.cygnetgroup.com/job/ward-manager-6/",
+   "feed:https://careers.cygnetgroup.com/job/consultant-psychiatrist-medical-director-7/",
+   "feed:https://careers.cygnetgroup.com/job/part-time-receptionist/",
+   "feed:https://careers.cygnetgroup.com/job/camhs-consultant-psychiatrist-medical-clinical-lead-2/",
+   "feed:https://careers.cygnetgroup.com/job/consultant-psychiatrist-female-acute-12/",
    "feed:https://careers.cygnetgroup.com/job/regional-pbs-lead-yorkshire/",
    "feed:https://careers.cygnetgroup.com/job/bank-support-worker-210/",
    "feed:https://careers.cygnetgroup.com/job/occupational-therapist-band-5-or-band-6/",
@@ -1163,7 +1167,6 @@
    "feed:https://careers.cygnetgroup.com/job/occupational-therapist-band-5-37/",
    "feed:https://careers.cygnetgroup.com/job/resident-medical-officer-6/",
    "feed:https://careers.cygnetgroup.com/job/clinical-team-leader-rmn-2/",
-   "feed:https://careers.cygnetgroup.com/job/consultant-psychiatrist-medical-director-7/",
    "feed:https://careers.cygnetgroup.com/job/training-and-compliance-administrator/",
    "feed:https://careers.cygnetgroup.com/job/highly-specialist-speech-language-therapist-band-7-equivalent/",
    "feed:https://careers.cygnetgroup.com/job/registered-mental-health-nurse-rmn-rnld-9/",
@@ -1203,10 +1206,7 @@
    "feed:https://careers.cygnetgroup.com/job/bank-housekeeper-46/",
    "feed:https://careers.cygnetgroup.com/job/activity-co-ordinator-40/",
    "feed:https://careers.cygnetgroup.com/job/part-time-housekeeper-5/",
-   "feed:https://careers.cygnetgroup.com/job/housekeeper-227/",
-   "feed:https://careers.cygnetgroup.com/job/hospital-manager-13/",
-   "feed:https://careers.cygnetgroup.com/job/preceptor-rmn/",
-   "feed:https://careers.cygnetgroup.com/job/bank-catering-assistant-2/"
+   "feed:https://careers.cygnetgroup.com/job/housekeeper-227/"
   ]
  },
  "Forensic 40mi": {
@@ -1660,10 +1660,10 @@
    "moj:24463",
    "moj:20562",
    "moj:24670",
-   "moj:24277",
    "moj:24801",
    "moj:20523",
    "moj:25092",
+   "moj:24277",
    "moj:24935",
    "moj:23998",
    "moj:24345",
@@ -2551,6 +2551,7 @@
    "feed:https://jobs.priorygroup.com/postings/b54a4413-995d-4dc6-bc91-3874aa36cdb2",
    "feed:https://jobs.priorygroup.com/postings/081cf127-17bc-458a-85f9-a8500428a70e",
    "feed:https://jobs.priorygroup.com/postings/cdf1523e-ef3c-4567-a66b-8d2311f9b671",
+   "feed:https://jobs.priorygroup.com/postings/984a1c28-9d6d-412f-81e7-325cd6be9ee3",
    "feed:https://jobs.priorygroup.com/postings/6a39bdf8-f61e-468f-9a08-57a6638a7dc0",
    "feed:https://jobs.priorygroup.com/postings/ff27109b-33ed-46b6-8ab9-2952d34149cb",
    "feed:https://jobs.priorygroup.com/postings/ebbbf828-357e-46e7-85b9-7290b7f8cd6d",
@@ -2851,6 +2852,8 @@
    "feed:https://jobs.priorygroup.com/postings/c9893a97-91dc-439e-9020-085d9038b0db",
    "feed:https://jobs.priorygroup.com/postings/8538b93e-e4d8-4c01-a370-f0a67b9240c3",
    "feed:https://jobs.priorygroup.com/postings/f4d73804-b356-4781-9684-2a1500d76da9",
+   "feed:https://jobs.priorygroup.com/postings/ac2b21f1-ce3b-42e2-9bc0-0c53329cd2db",
+   "feed:https://jobs.priorygroup.com/postings/df71a8a9-b8fd-46c7-b2d8-01f7f9e9fe35",
    "feed:https://jobs.priorygroup.com/postings/3346fd8a-545e-49dc-849d-2497a87c3566",
    "feed:https://jobs.priorygroup.com/postings/ea8b1dd7-2c08-463e-b522-5a254799457f",
    "feed:https://jobs.priorygroup.com/postings/317de317-088e-49de-b999-ba980cb49011",
