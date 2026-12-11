@@ -2,6 +2,9 @@
  "AP / psychology 40mi": {
   "seeded": true,
   "seen": [
+   "C9301-26-00144",
+   "A5693-26-00001",
+   "A5693-26-00000",
    "E0151-26-00009",
    "E0177-26-01058",
    "E0177-26-01055",
@@ -598,10 +601,7 @@
    "C9230-26-00015",
    "C9230-26-00014",
    "C9444-26-00040",
-   "C9381-26-00031",
-   "C9264-26-00021",
-   "L0034-26-00263",
-   "C9164-26-00037"
+   "C9381-26-00031"
   ]
  },
  "Cygnet Health Care (own site)": {
@@ -716,7 +716,6 @@
    "feed:https://careers.cygnetgroup.com/job/occupational-therapy-assistant-19/",
    "feed:https://careers.cygnetgroup.com/job/bank-kitchen-assistant-36/",
    "feed:https://careers.cygnetgroup.com/job/bank-chef-21/",
-   "feed:https://careers.cygnetgroup.com/job/kitchen-assistant-39/",
    "feed:https://careers.cygnetgroup.com/job/consultant-psychiatrist-26/",
    "feed:https://careers.cygnetgroup.com/job/consultant-psychiatrist-19/",
    "feed:https://careers.cygnetgroup.com/job/support-worker-436/",
@@ -846,6 +845,8 @@
    "feed:https://careers.cygnetgroup.com/job/kitchen-assistant-37/",
    "feed:https://careers.cygnetgroup.com/job/consultant-psychiatrist-27/",
    "feed:https://careers.cygnetgroup.com/job/support-worker-488/",
+   "feed:https://careers.cygnetgroup.com/job/kitchen-assistant-part-time-12/",
+   "feed:https://careers.cygnetgroup.com/job/kitchen-assistant-39/",
    "feed:https://careers.cygnetgroup.com/job/female-night-support-worker-12/",
    "feed:https://careers.cygnetgroup.com/job/assistant-psychologist-part-time-2/",
    "feed:https://careers.cygnetgroup.com/job/support-worker-bearsted-ward/",
@@ -1205,8 +1206,7 @@
    "feed:https://careers.cygnetgroup.com/job/mental-health-law-practitioner-3/",
    "feed:https://careers.cygnetgroup.com/job/bank-kitchen-assistant-31/",
    "feed:https://careers.cygnetgroup.com/job/bank-mental-health-nurse-rmn-30/",
-   "feed:https://careers.cygnetgroup.com/job/clinical-psychologist-specialising-in-neuropsychology/",
-   "feed:https://careers.cygnetgroup.com/job/registered-manager-rgn/"
+   "feed:https://careers.cygnetgroup.com/job/clinical-psychologist-specialising-in-neuropsychology/"
   ]
  },
  "Forensic 40mi": {
@@ -2559,7 +2559,6 @@
    "feed:https://jobs.priorygroup.com/postings/4ab5f7ea-9b98-41f3-9b81-33c493ec2e8c",
    "feed:https://jobs.priorygroup.com/postings/b54a4413-995d-4dc6-bc91-3874aa36cdb2",
    "feed:https://jobs.priorygroup.com/postings/081cf127-17bc-458a-85f9-a8500428a70e",
-   "feed:https://jobs.priorygroup.com/postings/cdf1523e-ef3c-4567-a66b-8d2311f9b671",
    "feed:https://jobs.priorygroup.com/postings/984a1c28-9d6d-412f-81e7-325cd6be9ee3",
    "feed:https://jobs.priorygroup.com/postings/6a39bdf8-f61e-468f-9a08-57a6638a7dc0",
    "feed:https://jobs.priorygroup.com/postings/ff27109b-33ed-46b6-8ab9-2952d34149cb",
@@ -2858,6 +2857,8 @@
    "feed:https://jobs.priorygroup.com/postings/60eb9361-86e5-4887-b7ec-4e4958c61fa6",
    "feed:https://jobs.priorygroup.com/postings/0a2d686a-0cfc-4c4d-8fc8-27aa34faa0df",
    "feed:https://jobs.priorygroup.com/postings/1f9b20d4-465f-47ff-bba1-23bbbe2d9b9e",
+   "feed:https://jobs.priorygroup.com/postings/11298795-3765-4f38-8b68-043176732b3f",
+   "feed:https://jobs.priorygroup.com/postings/cdf1523e-ef3c-4567-a66b-8d2311f9b671",
    "feed:https://jobs.priorygroup.com/postings/3573999b-0847-45cf-bcb1-b80a79bf1e2f",
    "feed:https://jobs.priorygroup.com/postings/1095050b-01be-48ec-9afb-d3f9501c5791",
    "feed:https://jobs.priorygroup.com/postings/5bb96c6c-29fe-4997-a65b-1430c34c288d",
