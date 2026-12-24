@@ -31,6 +31,10 @@ def merge(ours, theirs, names=None):
                 for key in [k for k in zero if k not in names]:
                     del zero[key]
     for name, block in theirs.items():
+        if name == "_blank":
+            # Blank checks in a row: only this run's own count is current.
+            # Theirs would bring back a count that a good check has cleared.
+            continue
         mine = ours.get(name)
         if isinstance(block, list):
             # _alerted and _alerted_keys: plain lists of refs.

@@ -157,6 +157,22 @@ class Sweep(Base):
         self.batch["moj"] = [moj("m", "Trainee Forensic Psychologist - National Campaign")]
         self.assertEqual(self.sweep({}), [])
 
+    def test_one_blank_check_is_ignored_two_alert(self):
+        good = [nhs("a", "Ward Clerk")]
+        state = {}
+
+        def check(cards):
+            self.batch["nhs"] = cards
+            with redirect_stdout(io.StringIO()):
+                return watch.sweep([NHS], state)
+
+        check(good)
+        self.assertEqual(check([]), [])                 # a blip
+        check(good)                                     # clears the count
+        self.assertEqual(check([]), [])
+        self.assertIn("found nothing", check([])[0])    # two in a row
+        self.assertEqual(check([]), [])                 # then quiet for a day
+
 
 class Coverage(Base):
     def mon(self, name):
@@ -256,6 +272,10 @@ class Helpers(unittest.TestCase):
         self.assertEqual(sorted(out), ["A", "_priority"])
         self.assertEqual(out["A"]["seen"], ["1", "2"])
         self.assertEqual(out["_priority"]["x"]["last"], 9)
+
+    def test_merge_keeps_our_blank_count(self):
+        out = merge_state.merge({"_blank": {}}, {"_blank": {"A": 1}}, {"A"})
+        self.assertEqual(out["_blank"], {})
 
     def test_config_is_valid(self):
         with redirect_stdout(io.StringIO()):

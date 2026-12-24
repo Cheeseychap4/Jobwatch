@@ -34,6 +34,9 @@ MAX_ALERTS_PER_MONITOR = 12
 # again. Long enough that an empty search is not a daily nag, short enough
 # that a dead monitor cannot hide until the weekly heartbeat.
 ZERO_ALERT_SECONDS = 24 * 3600
+# Blank checks in a row before it says anything: boards serve the odd empty
+# page and are back by the next check.
+BLANKS_BEFORE_ALERT = 2
 HEARTBEAT_SECONDS = 7 * 24 * 3600 - 3600   # weekly, an hour's slack
 ADVERT_BASE = "https://www.jobs.nhs.uk/candidate/jobadvert/"
 
@@ -873,13 +876,15 @@ def sweep(monitors, state, first_pass=True):
     fallbacks_live = stage().get("fallbacks_live", True)
     priority = state.setdefault("_priority", {})
     zero = state.setdefault("_zero", {})
+    blank = state.setdefault("_blank", {})    # blank checks in a row
 
     # Forget monitors that no longer exist, so state does not carry them.
     names = {m["name"] for m in monitors}
     for key in [k for k in state if not k.startswith("_") and k not in names]:
         del state[key]
-    for key in [k for k in zero if k not in names]:
-        del zero[key]
+    for stamps in (zero, blank):
+        for key in [k for k in stamps if k not in names]:
+            del stamps[key]
 
     for mon in monitors:
         name = mon["name"]
@@ -905,14 +910,18 @@ def sweep(monitors, state, first_pass=True):
         if not cards:
             print("   WARNING: no result cards parsed. Page layout may have "
                   "changed, or the search returned nothing.")
-            # Said at once rather than left to the weekly heartbeat, then
-            # quiet for a day so a genuinely empty search is not a nag.
-            if time.time() - zero.get(name, 0) > ZERO_ALERT_SECONDS:
+            # Said on the second blank check in a row rather than left to the
+            # weekly heartbeat, then quiet for a day so a genuinely empty
+            # search is not a nag.
+            blank[name] = blank.get(name, 0) + 1
+            if blank[name] >= BLANKS_BEFORE_ALERT \
+                    and time.time() - zero.get(name, 0) > ZERO_ALERT_SECONDS:
                 zero[name] = time.time()
                 alerts.append((9, "\u26a0\ufe0f jobwatch: <b>%s</b> found nothing. "
                                "Check the site if it lasts." % html.escape(name)))
             continue
         zero.pop(name, None)
+        blank.pop(name, None)
 
         prev = state.get(name, {})
         seen = set(prev.get("seen", []))

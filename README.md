@@ -90,7 +90,7 @@ optional `unless` (stay quiet if one of these is also present). This is a
 keyword match, not a judgement.
 
 Reminders say `🚨 Still open - closes 15 Dec` with the link. A search that
-finds nothing gets a one-line ⚠️, at most daily. The weekly heartbeat is one
+finds nothing twice in a row gets a one-line ⚠️, at most daily. The weekly heartbeat is one
 ✅ line, plus the names of any searches that came back empty.
 
 ## Running
@@ -119,8 +119,8 @@ status summary. Set loop_seconds to 0 for a single pass. A manual run waits
 for any run already going, which can take up to 5.5 hours. To skip the wait,
 cancel the running one first; its state is still saved.
 
-A monitor that scans nothing sends a "jobwatch problem" alert, at most once a
-day. A heartbeat listing every monitor's count is sent weekly, timed from
+A monitor that scans nothing on two checks in a row sends a "found nothing"
+alert, at most once a day. A single blank page is ignored. A heartbeat listing every monitor's count is sent weekly, timed from
 `state.json`. NHS Jobs' daily 07:00–09:30 maintenance page counts as an
 outage, not as an empty search. A new monitor seeds silently on its first
 run, and a job listed on two sources alerts only once.
