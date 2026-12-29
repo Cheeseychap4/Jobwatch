@@ -2,6 +2,12 @@
  "AP / psychology 40mi": {
   "seeded": true,
   "seen": [
+   "C0020-26-00194",
+   "C9320-26-00158",
+   "C9186-26-00100",
+   "A5941-26-00003",
+   "C9320-26-00159",
+   "A0301-26-00000",
    "C9358-26-00102",
    "L0034-26-00724",
    "L0034-26-00722",
@@ -595,13 +601,7 @@
    "C9358-26-00090",
    "C9203-26-00054",
    "A0352-26-00000",
-   "C9313-26-00057",
-   "C9383-26-00047",
-   "E0177-26-01095",
-   "L0034-26-00455",
-   "L0034-26-00452",
-   "L0034-26-00440",
-   "L0034-26-00438"
+   "C9313-26-00057"
   ]
  },
  "Cygnet Health Care (own site)": {
@@ -848,6 +848,7 @@
    "feed:https://careers.cygnetgroup.com/job/bank-support-worker-213/",
    "feed:https://careers.cygnetgroup.com/job/bank-registered-mental-health-nurse-rmn-9/",
    "feed:https://careers.cygnetgroup.com/job/support-worker-491/",
+   "feed:https://careers.cygnetgroup.com/job/bank-support-worker-226/",
    "feed:https://careers.cygnetgroup.com/job/ward-manager-rmn-or-rnld-5/",
    "feed:https://careers.cygnetgroup.com/job/bank-chef-22/",
    "feed:https://careers.cygnetgroup.com/job/bank-kitchen-assistant-34/",
@@ -1205,8 +1206,7 @@
    "feed:https://careers.cygnetgroup.com/job/admin-assistant-3/",
    "feed:https://careers.cygnetgroup.com/job/clinical-counselling-forensic-psychologist-8/",
    "feed:https://careers.cygnetgroup.com/job/house-manager-3/",
-   "feed:https://careers.cygnetgroup.com/job/occupational-therapy-assistant-18/",
-   "feed:https://careers.cygnetgroup.com/job/ward-manager-rmn-2/"
+   "feed:https://careers.cygnetgroup.com/job/occupational-therapy-assistant-18/"
   ]
  },
  "Forensic 40mi": {
@@ -3208,6 +3208,7 @@
  "Psychology wide 40mi": {
   "seeded": true,
   "seen": [
+   "C9186-26-00100",
    "E0177-26-01535",
    "L0034-26-00720",
    "E0132-26-00343",
@@ -3806,8 +3807,7 @@
    "C9436-26-0703",
    "C9303-26-0165",
    "C9313-26-0472",
-   "C9320-26-1069",
-   "U0009-26-0084"
+   "C9320-26-1069"
   ]
  },
  "_alerted": [
